@@ -214,7 +214,7 @@ Feature importance was measured on validation in Phase 3 and was not recomputed 
 | Test contamination | Test set scored exactly once | Met | opened 2026-12-19T19:30:00+00:00 |
 | Test contamination | Models and thresholds frozen before the test set was opened | Met | 2026-12-19T19:18:59+00:00 < 2026-12-19T19:24:07+00:00 < 2026-12-19T19:30:00+00:00 |
 | Test contamination | Frozen files identical to the Phase 4 commit | Met | 7 files |
-| Test contamination | Evaluation code was committed before scoring | Met | c51037d |
+| Test contamination | Evaluation code was committed before scoring | Met | b97a885 |
 | Data leakage | All three models scored the same transactions, in the same order | Met | 88,581 rows |
 | Data leakage | No transaction ID in more than one split | Met |  |
 | Data leakage | Every test transaction is later than all training and validation ones | Met |  |

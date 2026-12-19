@@ -19,7 +19,7 @@
    },
    "Evaluation code was committed before scoring": {
     "pass": true,
-    "detail": "c51037d"
+    "detail": "b97a885"
    }
   },
   "Data leakage": {

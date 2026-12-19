@@ -1,7 +1,7 @@
 {
  "opened_utc": "2026-12-19T19:30:00+00:00",
- "git_commit": "c51037d9adccdd3c790010a589f8efccb8ddcdfc",
- "git_commit_note": "Recorded as 78f490b063ac8a84da91ee7fd948f6e30b92fa7c at scoring time. Commit messages were later edited, before publishing, which changed commit IDs but not file contents or dates.",
+ "git_commit": "b97a885dd2bf172d18306e3417b7f285ba1090c8",
+ "git_commit_note": "Recorded as 78f490b063ac8a84da91ee7fd948f6e30b92fa7c at scoring time. Before publishing, commit messages and the author email were edited and a private notes file was removed from later commits. Commit IDs changed; the files in this commit, and all dates, did not.",
  "times_scored": 1,
  "rows": 88581,
  "checks_passed": [
