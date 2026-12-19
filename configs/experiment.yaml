@@ -47,3 +47,10 @@ cost:                           # [FROZEN Phase 0] hypothetical, not PayPal's re
   fp_cost_primary: 10.0         # flagging a legitimate transaction
   fp_cost_sensitivity: [5.0, 10.0, 25.0]
   policies: [approve_all, threshold_0.5, cost_optimal, precision_constrained]
+
+features:                       # set in Phase 2, before any validation result
+  min_category_count: 100       # training count below which a category is pooled as "rare"
+  frequency_cols: [card1, card2, addr1, P_emaildomain, R_emaildomain, DeviceInfo]
+  feature_sets:                 # the Phase 3 ablation compares these two, all else equal
+    raw: {engineered: false}
+    engineered: {engineered: true}

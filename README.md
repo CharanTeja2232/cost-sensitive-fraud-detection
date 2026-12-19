@@ -2,7 +2,7 @@
 
 An offline research prototype that scores the fraud risk of online transactions (IEEE-CIS dataset) and turns those scores into decisions under an explicit, hypothetical cost model. It is not a production system.
 
-> Status: **Phase 1 (data quality, EDA and statistics) complete**. Results sections will be filled in only from executed code. See `PROGRESS.md`.
+> Status: **Phase 2 (preprocessing and features) complete**. Results sections will be filled in only from executed code. See `PROGRESS.md`.
 
 ## Methodology at a glance
 - Chronological 70/15/15 train/validation/test split, with no timestamp split across sets.
@@ -46,8 +46,9 @@ The data is under the Kaggle competition rules: non-commercial and academic use 
 ```bash
 .venv/bin/python -m scripts.make_split   # locks reports/split_manifest.json; refuses to change an existing one
 .venv/bin/python -m scripts.eda          # training period only -> reports/eda_results.json and reports/figures/
+.venv/bin/python -m scripts.build_features  # fit preprocessing on training data -> reports/preprocessing_summary.json
 ```
-Findings: [`reports/data_quality_report.md`](reports/data_quality_report.md) and [`reports/statistical_analysis.md`](reports/statistical_analysis.md).
+Findings: [`reports/data_quality_report.md`](reports/data_quality_report.md) and [`reports/statistical_analysis.md`](reports/statistical_analysis.md). Features and leakage risks: [`reports/feature_inventory.md`](reports/feature_inventory.md).
 
 ## Repository layout
 ```
@@ -55,9 +56,11 @@ configs/experiment.yaml   frozen protocol parameters (seed, split, metrics, cost
 src/config.py             config loading, seeds, CPU thread limits
 src/data.py               CSV loading, validated join, locked chronological split
 src/stats.py              rank effects, chi-square with pooling, stratified odds ratios, day bootstrap
+src/features.py           training-fitted features and preprocessing pipelines for both models
 scripts/verify_data.py    Phase 0 dataset verification -> reports/data_manifest.json
 scripts/make_split.py     Phase 1 split lock (reads no labels)
 scripts/eda.py            Phase 1 EDA and statistics, training period only (plots in eda_figures.py)
+scripts/build_features.py Phase 2 preprocessing run with time and memory measurements
 tests/                    pytest suite (synthetic fixtures only)
 reports/                  protocol, manifests, figures, reports
 data/, artifacts/         git-ignored (raw data, caches, models)

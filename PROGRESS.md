@@ -5,8 +5,8 @@ Started 2026-12-19 20:01 IST. Hard limit: 6 h.
 | Phase | Budget | Status | Elapsed |
 |---|---|---|---|
 | 0 Setup and dataset verification | 20 min | **Complete**, approved | ~10 min active (excludes the wait for the download) |
-| 1 Data quality, EDA, statistics | 40 min | **Complete**, awaiting approval for Phase 2 | ~10 min |
-| 2 Leakage-safe preprocessing and features | 45 min | Not started | – |
+| 1 Data quality, EDA, statistics | 40 min | **Complete**, approved | ~10 min |
+| 2 Leakage-safe preprocessing and features | 45 min | **Complete**, awaiting approval for Phase 3 | ~7 min |
 | 3 Model training and selection | 75 min | Not started | – |
 | 4 Cost-sensitive decisions | 40 min | Not started | – |
 | 5 Final evaluation and audit | 45 min | Not started | – |
@@ -38,6 +38,15 @@ Started 2026-12-19 20:01 IST. Hard limit: 6 h.
 - **Leakage screen:** the best single numeric feature has ROC-AUC 0.746, so there is no obvious label copy.
 - **Details:** `reports/data_quality_report.md`, `reports/statistical_analysis.md`, `reports/eda_results.json` and six figures.
 
+## Phase 2 results (measured)
+- **Inputs:** raw set 430 columns (381 numeric, 49 categorical); engineered set 440 (10 added). Logistic Regression encodes these to 1,928 and 1,960 sparse columns.
+- **Time:** Logistic Regression preprocessing 17.5–19.7 s, LightGBM 1.3–1.5 s on 413,378 training rows. Validation transforms take about 1 s or less.
+- **Memory:** the engineered sparse matrix is 689 MiB, against 3,091 MiB dense. Peak process memory 1.7–4.8 GiB.
+- **Leakage guards:** fitted state unchanged after transforming the real validation set, in all 4 combinations. Label never read.
+- **Labels:** every split's labels match the raw CSV. Validation has 3,042 frauds in 88,581 rows (3.43%). Test prevalence was not computed for display.
+- **Tests:** 50 passed, 0 failed.
+- **Details:** `reports/feature_inventory.md`, `reports/preprocessing_summary.json`.
+
 ## Decisions log
 | # | Decision | Why | Alternative rejected |
 |---|---|---|---|
@@ -52,16 +61,22 @@ Started 2026-12-19 20:01 IST. Hard limit: 6 h.
 | D9 | Drop `V107`, `TransactionID` and raw `TransactionDT` from inputs | Constant / time stand-ins | Keep and let the model decide |
 | D10 | No card-history or previous-fraud features | Chargebacks arrive late, so they would leak the future | Time-aware aggregates (too complex for the time available) |
 | D11 | Product-stratified amount effect, KS distance and week adjustment added after first results; labeled exploratory | Honest reporting | Presenting them as planned |
+| D12 | Test prevalence is reported in Phase 5, not Phase 2 | Stricter than the protocol, which allowed reporting it at split time | Reporting it now |
+| D13 | Pool categories with fewer than 100 training rows; unseen categories share that code | One explicit rule for both models | Separate encodings per model |
+| D14 | Log amount is applied inside the Logistic Regression pipeline, not as an extra column | It would duplicate an existing input, and LightGBM is unaffected by it | A redundant feature |
+| D15 | Dropped the amount-cents and day-of-week ideas from the earlier plan | Not supported by a Phase 1 finding | Adding untested features |
+| D16 | Phase 3 adds one LightGBM run without the `C`, `D` and `V` families | Shows how much results rely on features whose timing can't be verified | Only stating the risk |
 
 ## Outstanding
 - [x] Data provided by the user and verified.
 - [x] Phase 1 approved and complete.
-- [ ] User approval to start Phase 2.
+- [x] Phase 2 approved and complete.
+- [ ] User approval to start Phase 3.
 - [x] Commit after each phase (approved by the user). Raw data, caches and models are git-ignored.
 
 ## Implementation plan (by phase)
 - **P1:** done.
-- **P2:** `src/features.py`. Engineered features, each motivated by Phase 1: log amount; amount relative to the product's training median; amount cents; relative hour and day of week; `has_identity`; count of missing identity fields among rows with a record; training-fitted frequency encodings. Logistic Regression pipeline: signed-log, median imputation, one missing flag per block, scaling, one-hot with unseen and rare handling. LightGBM pipeline: native missing values, categories fixed from training. Leakage tests and a feature inventory. Validation and test prevalence reported once.
+- **P2:** done.
 - **P3:** `src/train.py` trains the baseline, Logistic Regression (×2 weightings) and LightGBM (×2 weightings + ≤6 configurations, early stopping). `src/evaluate.py` computes metrics. Results go to `reports/metrics.json`, plus one feature ablation.
 - **P4:** `src/decision.py` adds the cost function, a threshold sweep on validation, the policy table, FP cost 5/10/25 sensitivity, and the frozen config.
 - **P5:** freeze, then a single test scoring of both models, error analysis, feature importance, an optional time-block bootstrap, the full test suite and the audit checklist.
