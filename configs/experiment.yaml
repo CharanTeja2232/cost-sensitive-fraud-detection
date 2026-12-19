@@ -1,0 +1,49 @@
+# Experiment configuration. Items marked [FROZEN Phase 0] were fixed before any
+# labels were inspected and must not be changed after viewing validation/test results.
+
+project:
+  name: financial-fraud-detection
+  seed: 42                      # [FROZEN Phase 0]
+  n_threads: 8                  # CPU threads for BLAS / LightGBM (machine has 10 cores)
+
+data:
+  source: "Kaggle competition 'ieee-fraud-detection' (IEEE-CIS Fraud Detection, Vesta Corporation)"
+  source_url: "https://www.kaggle.com/competitions/ieee-fraud-detection/data"
+  license_note: "Competition rules s.7A: non-commercial use incl. academic research and education. s.7B: no redistribution."
+  raw_dir: data/raw
+  processed_dir: data/processed
+  transaction_file: train_transaction.csv
+  identity_file: train_identity.csv
+  joined_cache: joined.parquet
+  id_col: TransactionID
+  target_col: isFraud
+  time_col: TransactionDT       # seconds offset from an undisclosed reference datetime
+  amount_col: TransactionAmt
+  # Categorical columns per the official data description (some are integer-coded).
+  categorical_cols: [ProductCD, card1, card2, card3, card4, card5, card6, addr1, addr2,
+                     P_emaildomain, R_emaildomain, M1, M2, M3, M4, M5, M6, M7, M8, M9,
+                     DeviceType, DeviceInfo,
+                     id_12, id_13, id_14, id_15, id_16, id_17, id_18, id_19, id_20, id_21,
+                     id_22, id_23, id_24, id_25, id_26, id_27, id_28, id_29, id_30, id_31,
+                     id_32, id_33, id_34, id_35, id_36, id_37, id_38]
+  # Never used for evaluation (unlabeled): test_transaction.csv, test_identity.csv
+
+split:                          # [FROZEN Phase 0]
+  method: chronological          # by TransactionDT, then TransactionID
+  train_frac: 0.70
+  valid_frac: 0.15
+  test_frac: 0.15
+  keep_timestamp_ties_together: true
+
+evaluation:                     # [FROZEN Phase 0]
+  primary_metric: average_precision   # AP = step-wise summary of the precision-recall curve
+  secondary_metrics: [roc_auc, precision, recall, f1, confusion_matrix]
+  precision_targets:
+    primary: 0.80               # recall@precision>=0.80, threshold chosen on validation
+    secondary: 0.50             # pre-registered fallback, reported alongside (not a replacement)
+
+cost:                           # [FROZEN Phase 0] hypothetical, not PayPal's real costs
+  fn_cost: transaction_amount   # missed fraud costs its TransactionAmt
+  fp_cost_primary: 10.0         # flagging a legitimate transaction
+  fp_cost_sensitivity: [5.0, 10.0, 25.0]
+  policies: [approve_all, threshold_0.5, cost_optimal, precision_constrained]

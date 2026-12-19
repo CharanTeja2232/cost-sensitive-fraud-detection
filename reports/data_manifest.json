@@ -1,0 +1,125 @@
+{
+  "generated_utc": "2026-12-19T18:14:47+00:00",
+  "provenance": {
+    "source": "Kaggle competition 'ieee-fraud-detection' (IEEE-CIS Fraud Detection, Vesta Corporation)",
+    "source_url": "https://www.kaggle.com/competitions/ieee-fraud-detection/data",
+    "license_note": "Competition rules s.7A: non-commercial use incl. academic research and education. s.7B: no redistribution.",
+    "files": [
+      {
+        "path": "data/raw/train_transaction.csv",
+        "bytes": 683351067,
+        "modified_utc": "2019-12-11T17:43:30+00:00",
+        "sha256": "3a5c83ab6b3cc13dcabe5ffa9f522307fd5f7f7b6e6f6a60c32284ca6283d642"
+      },
+      {
+        "path": "data/raw/train_identity.csv",
+        "bytes": 26529680,
+        "modified_utc": "2019-12-11T17:43:28+00:00",
+        "sha256": "b63c725d8377be90a995268d97f347c17d456b95db45807adcf9f59cd603c37c"
+      }
+    ]
+  },
+  "resources": {
+    "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+    "machine": "arm64",
+    "cpu_count": 10,
+    "ram_gb": 16.0,
+    "disk_free_gb": 323.3,
+    "python": "3.14.7",
+    "packages": {
+      "pandas": "3.1.2",
+      "numpy": "2.5.5",
+      "sklearn": "1.10.0",
+      "lightgbm": "4.7.0",
+      "scipy": "1.18.1",
+      "pyarrow": "26.0.1"
+    }
+  },
+  "timing_s": {
+    "load_csv": 2.7,
+    "join": 0.13
+  },
+  "transaction_table": {
+    "rows": 590540,
+    "cols": 394
+  },
+  "identity_table": {
+    "rows": 144233,
+    "cols": 41
+  },
+  "join": {
+    "type": "left, one-to-one on TransactionID",
+    "rows": 590540,
+    "cols": 435,
+    "transactions_with_identity": 144233,
+    "identity_coverage": 0.2442,
+    "row_count_preserved": true,
+    "duplicate_ids": 0
+  },
+  "key_columns": {
+    "id": "TransactionID",
+    "target": "isFraud",
+    "time": "TransactionDT",
+    "amount": "TransactionAmt",
+    "target_values": [
+      0,
+      1
+    ],
+    "target_missing": 0,
+    "fraud_count_all_labeled": 20663,
+    "fraud_prevalence_all_labeled": 0.03499,
+    "time_min": 86400,
+    "time_max": 15811131,
+    "time_span_days": 182.0,
+    "time_missing": 0,
+    "time_sorted_in_file": true,
+    "rows_sharing_a_timestamp": 33932,
+    "amount_missing": 0,
+    "amount_nonpositive": 0,
+    "amount_min": 0.251,
+    "amount_max": 31937.391
+  },
+  "schema": {
+    "n_feature_columns": 433,
+    "n_numeric": 402,
+    "n_non_numeric": 31,
+    "non_numeric_cols": [
+      "ProductCD",
+      "card4",
+      "card6",
+      "P_emaildomain",
+      "R_emaildomain",
+      "M1",
+      "M2",
+      "M3",
+      "M4",
+      "M5",
+      "M6",
+      "M7",
+      "M8",
+      "M9",
+      "id_12",
+      "id_15",
+      "id_16",
+      "id_23",
+      "id_27",
+      "id_28",
+      "id_29",
+      "id_30",
+      "id_31",
+      "id_33",
+      "id_34",
+      "id_35",
+      "id_36",
+      "id_37",
+      "id_38",
+      "DeviceType",
+      "DeviceInfo"
+    ],
+    "n_declared_categorical": 49,
+    "declared_categorical_cols_missing_from_data": []
+  },
+  "memory": {
+    "joined_dataframe_gb": 1.06
+  }
+}

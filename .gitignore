@@ -1,0 +1,24 @@
+# Raw/processed data: competition rules forbid redistribution
+data/raw/*
+data/processed/*
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+*.csv
+*.zip
+*.parquet
+
+# Model artifacts (large, regenerable)
+artifacts/*
+!artifacts/.gitkeep
+
+# Credentials
+kaggle.json
+.env
+
+# Python / tooling
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
+.DS_Store
