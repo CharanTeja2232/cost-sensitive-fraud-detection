@@ -1,0 +1,34 @@
+{
+  "locked_utc": "2026-12-19T18:19:24+00:00",
+  "note": "Created before any target-related EDA. Label statistics are deliberately absent.",
+  "method": "chronological by TransactionDT; timestamp ties kept together",
+  "total_rows": 590540,
+  "valid_start": 10438003,
+  "test_start": 13151880,
+  "splits": {
+    "train": {
+      "rows": 413378,
+      "fraction": 0.7,
+      "time_min": 86400,
+      "time_max": 10437996,
+      "span_days": 119.81,
+      "id_sha256": "e99dce02c7dd91c1c0b15606ee6ab4cb2f692386f8c670711d510d3dae39c346"
+    },
+    "valid": {
+      "rows": 88581,
+      "fraction": 0.15,
+      "time_min": 10438003,
+      "time_max": 13151840,
+      "span_days": 31.41,
+      "id_sha256": "6c2b31ee566923ac438f72c11e05e1c8047ac04c5975d082a1de15e089945ee3"
+    },
+    "test": {
+      "rows": 88581,
+      "fraction": 0.15,
+      "time_min": 13151880,
+      "time_max": 15811131,
+      "span_days": 30.78,
+      "id_sha256": "2cdc1792935bf23f2a14ec831f93335bda9c5e0127ebe277eb54c13d5689a6dc"
+    }
+  }
+}

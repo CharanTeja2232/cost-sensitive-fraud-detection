@@ -1,6 +1,8 @@
 """Raw data loading and transaction/identity join with explicit cardinality checks."""
 from __future__ import annotations
 
+import hashlib
+import json
 from pathlib import Path
 
 import numpy as np
@@ -59,3 +61,64 @@ def load_joined(cfg: dict, use_cache: bool = True) -> pd.DataFrame:
     cache.parent.mkdir(parents=True, exist_ok=True)
     df.to_parquet(cache, index=False)
     return df
+
+
+# --- Chronological split -----------------------------------------------------
+
+def split_boundaries(dt: pd.Series, train_frac: float, valid_frac: float) -> tuple[int, int]:
+    """Return (valid_start, test_start) times for a chronological split.
+
+    Each target row position is moved forward to the next change in `dt`, so rows
+    sharing a timestamp always land in the same split. Uses timestamps only, never labels.
+    """
+    t = np.sort(dt.to_numpy())
+
+    def boundary(frac: float) -> int:
+        pos = round(len(t) * frac)
+        end = int(np.searchsorted(t, t[pos - 1], side="right"))  # first row after the tie block
+        if end >= len(t):
+            raise ValueError("split boundary falls past the last timestamp")
+        return int(t[end])
+
+    valid_start, test_start = boundary(train_frac), boundary(train_frac + valid_frac)
+    if not valid_start < test_start:
+        raise ValueError("validation period is empty")
+    return valid_start, test_start
+
+
+def assign_split(dt: pd.Series, valid_start: int, test_start: int) -> pd.Series:
+    """Label rows train / valid / test: train < valid_start <= valid < test_start <= test."""
+    return pd.Series(np.select([dt < valid_start, dt < test_start], ["train", "valid"], "test"),
+                     index=dt.index, name="split")
+
+
+def id_hash(ids: pd.Series) -> str:
+    """Order-independent SHA-256 of a set of transaction IDs, to detect split changes."""
+    return hashlib.sha256(np.sort(ids.to_numpy(dtype=np.int64)).tobytes()).hexdigest()
+
+
+def load_manifest() -> dict:
+    from src.config import ROOT
+    return json.loads((ROOT / "reports" / "split_manifest.json").read_text())
+
+
+def load_split(cfg: dict, name: str, columns: list[str] | None = None) -> pd.DataFrame:
+    """Load one split using the locked manifest, sorted by time then ID.
+
+    Filtering happens inside the parquet read, so other periods are never returned.
+    The row count and ID hash are checked against the manifest.
+    """
+    from src.config import path
+
+    d, m = cfg["data"], load_manifest()
+    t, (vs, ts) = d["time_col"], (m["valid_start"], m["test_start"])
+    flt = {"train": [(t, "<", vs)],
+           "valid": [(t, ">=", vs), (t, "<", ts)],
+           "test": [(t, ">=", ts)]}[name]
+    if columns is not None:
+        columns = list(dict.fromkeys([d["id_col"], t, *columns]))
+    df = pd.read_parquet(path(cfg, "joined"), filters=flt, columns=columns)
+    exp = m["splits"][name]
+    if len(df) != exp["rows"] or id_hash(df[d["id_col"]]) != exp["id_sha256"]:
+        raise ValueError(f"{name} split does not match the locked manifest")
+    return df.sort_values([t, d["id_col"]], ignore_index=True)
