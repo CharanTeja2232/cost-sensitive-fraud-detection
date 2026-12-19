@@ -7,6 +7,8 @@ The label is never read.
 """
 from __future__ import annotations
 
+import re
+
 import numpy as np
 import pandas as pd
 from scipy import sparse
@@ -14,7 +16,7 @@ from sklearn.base import BaseEstimator, TransformerMixin
 from sklearn.compose import ColumnTransformer
 from sklearn.impute import SimpleImputer
 from sklearn.pipeline import Pipeline
-from sklearn.preprocessing import FunctionTransformer, OneHotEncoder, StandardScaler
+from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
 # Integer codes shared by every categorical column; real categories start at 3.
 NO_RECORD, MISSING, RARE = 0, 1, 2
@@ -28,19 +30,24 @@ class FeatureBuilder(BaseEstimator, TransformerMixin):
 
     Category codes: 0 = no identity record (identity columns, engineered set only), 1 = missing,
     2 = rare in training or never seen in training, 3+ = known category.
+    `exclude_families` removes whole numbered families, e.g. ["C", "D", "V"] drops C1..C14 etc.
     """
 
-    def __init__(self, data_cfg: dict, feature_cfg: dict, engineered: bool = True):
+    def __init__(self, data_cfg: dict, feature_cfg: dict, engineered: bool = True,
+                 exclude_families: list[str] | None = None):
         self.data_cfg = data_cfg
         self.feature_cfg = feature_cfg
         self.engineered = engineered
+        self.exclude_families = exclude_families
 
     def fit(self, X: pd.DataFrame, y=None):
         d, f = self.data_cfg, self.feature_cfg
         excluded = {d["id_col"], d["target_col"], d["time_col"], "has_identity"}
         self.categorical_ = [c for c in d["categorical_cols"] if c in X]
         self.identity_cols_ = [c for c in X if is_identity_col(c)]
-        numeric = [c for c in X.select_dtypes("number") if c not in excluded and c not in self.categorical_]
+        family = re.compile(rf"({'|'.join(self.exclude_families or ['(?!)'])})\d+")
+        numeric = [c for c in X.select_dtypes("number")
+                   if c not in excluded and c not in self.categorical_ and not family.fullmatch(c)]
         self.dropped_constant_ = [c for c in numeric if X[c].nunique() <= 1]
         self.raw_numeric_ = [c for c in numeric if c not in self.dropped_constant_]
 
@@ -143,6 +150,32 @@ def signed_log(x):
     return np.sign(x) * np.log1p(np.abs(x))
 
 
+class SkewedLog(BaseEstimator, TransformerMixin):
+    """Apply the signed log only to columns where it helps, decided on training data.
+
+    A column is logged if its absolute training skewness exceeds `threshold` AND the log lowers
+    it. Others (small counts, ranks, already symmetric fields) pass through unchanged.
+    """
+
+    def __init__(self, threshold: float = 2.0):
+        self.threshold = threshold
+
+    def fit(self, X: pd.DataFrame, y=None):
+        raw = X.astype(float).skew().abs()
+        logged = signed_log(X.astype(float)).skew().abs()
+        self.columns_ = list(X.columns)
+        self.log_columns_ = list(X.columns[(raw > self.threshold) & (logged < raw)])
+        return self
+
+    def transform(self, X: pd.DataFrame) -> pd.DataFrame:
+        X = X.copy()
+        X[self.log_columns_] = signed_log(X[self.log_columns_])
+        return X
+
+    def get_feature_names_out(self, input_features=None) -> np.ndarray:
+        return np.array(self.columns_, dtype=object)
+
+
 def _is_engineered(c: str) -> bool:
     return c in ENGINEERED_NUMERIC or c.endswith(FREQ_SUFFIX)
 
@@ -185,7 +218,7 @@ def linear_encoder(min_count: int, n_identity_drop: int) -> ColumnTransformer:
         return Pipeline([*first, ("impute", SimpleImputer(strategy="median", keep_empty_features=True)),
                          ("scale", StandardScaler(with_mean=False))])
     return ColumnTransformer([
-        ("num", scaled(("log", FunctionTransformer(signed_log, feature_names_out="one-to-one"))), raw_numeric_cols),
+        ("num", scaled(("log", SkewedLog())), raw_numeric_cols),
         ("eng", scaled(), engineered_numeric_cols),
         ("miss", MissingBlockFlags(min_count=min_count), float_cols),
         ("cat", onehot(), other_code_cols),

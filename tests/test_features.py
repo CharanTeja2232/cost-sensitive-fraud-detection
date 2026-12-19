@@ -11,7 +11,7 @@ from sklearn.linear_model import LogisticRegression
 
 from src.config import ROOT, load_config, path
 from src.data import load_manifest, load_split
-from src.features import MISSING, NO_RECORD, RARE, MissingBlockFlags, make_preprocessor
+from src.features import MISSING, NO_RECORD, RARE, MissingBlockFlags, SkewedLog, make_preprocessor, signed_log
 
 CFG = {
     "data": {"id_col": "TransactionID", "target_col": "isFraud", "time_col": "TransactionDT",
@@ -179,9 +179,31 @@ def test_linear_statistics_match_training_only_calculation(train):
     p = make_preprocessor("logreg", CFG, "raw").fit(train)
     num = p[1].named_transformers_["num"]
     i = p[0].raw_numeric_.index("V1")
-    logged = np.log1p(train.V1)
-    assert num["impute"].statistics_[i] == pytest.approx(logged.median(), rel=1e-5)
-    assert num["scale"].scale_[i] == pytest.approx(logged.fillna(logged.median()).std(ddof=0), rel=1e-4)
+    assert "V1" not in num["log"].log_columns_ and "TransactionAmt" not in num["log"].log_columns_  # mild skew
+    assert num["impute"].statistics_[i] == pytest.approx(train.V1.median(), rel=1e-5)
+    assert num["scale"].scale_[i] == pytest.approx(train.V1.fillna(train.V1.median()).std(ddof=0), rel=1e-4)
+
+
+def test_log_is_applied_only_where_it_reduces_skew():
+    rng = np.random.default_rng(0)
+    x = pd.DataFrame({"heavy": np.exp(rng.normal(3, 1.5, 5000)), "symmetric": rng.normal(10, 1, 5000),
+                      "negative_tail": -np.exp(rng.normal(2, 1.5, 5000)),
+                      "left_skewed": 8 - np.minimum(rng.exponential(.7, 5000), 7.5)})  # log would worsen this one
+    x.iloc[0] = [0.0, np.nan, 0.0, 8.0]
+    t = SkewedLog().fit(x)
+    assert t.log_columns_ == ["heavy", "negative_tail"]
+    out = t.transform(x)
+    assert out["heavy"].iloc[0] == 0 and out["negative_tail"].iloc[0] == 0 and np.isnan(out["symmetric"].iloc[0])
+    pd.testing.assert_series_equal(out["left_skewed"], x["left_skewed"])
+    assert (out["negative_tail"].rank() == x["negative_tail"].rank()).all()  # order is preserved
+    assert signed_log(np.array([-np.e + 1, 0.0, np.e - 1])) == pytest.approx([-1, 0, 1])
+
+
+def test_restricted_set_drops_only_the_named_families(train):
+    cfg = {**CFG, "features": {**CFG["features"], "feature_sets": {"restricted": {"engineered": True, "exclude_families": ["C", "D", "V"]}}}}
+    full = make_preprocessor("lightgbm", CFG, "engineered").fit(train)[0].get_feature_names_out()
+    small = make_preprocessor("lightgbm", cfg, "restricted").fit(train)[0].get_feature_names_out()
+    assert set(full) - set(small) == {"C1", "V1", "V2"} and "DeviceType" in small
 
 
 def test_raw_and_engineered_sets_differ_only_as_intended(train):

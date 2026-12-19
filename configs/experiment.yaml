@@ -51,6 +51,39 @@ cost:                           # [FROZEN Phase 0] hypothetical, not PayPal's re
 features:                       # set in Phase 2, before any validation result
   min_category_count: 100       # training count below which a category is pooled as "rare"
   frequency_cols: [card1, card2, addr1, P_emaildomain, R_emaildomain, DeviceInfo]
-  feature_sets:                 # the Phase 3 ablation compares these two, all else equal
+  feature_sets:                 # the Phase 3 ablation compares raw and engineered, all else equal
     raw: {engineered: false}
     engineered: {engineered: true}
+    restricted: {engineered: true, exclude_families: [C, D, V]}   # drops inputs whose timing cannot be verified
+
+models:                         # fixed in Phase 3 before any validation score was seen
+  logreg: {C: 1.0, solver: lbfgs, max_iter: 2000, tol: 0.0001}
+  lightgbm:
+    n_estimators: 4000          # upper limit; early stopping on validation AP picks the number used
+    early_stopping_rounds: 100
+    learning_rate: 0.05
+    num_leaves: 63
+    min_child_samples: 100
+    subsample: 0.8
+    subsample_freq: 1
+    colsample_bytree: 0.5
+    reg_lambda: 5.0
+
+experiments:
+  core:                         # name: model, feature set, class weighting
+    logreg_unweighted:   {model: logreg, feature_set: engineered, weighted: false}
+    logreg_weighted:     {model: logreg, feature_set: engineered, weighted: true}
+    lgbm_unweighted:     {model: lightgbm, feature_set: engineered, weighted: false}
+    lgbm_weighted:       {model: lightgbm, feature_set: engineered, weighted: true}
+  ablation:                     # same hyperparameters as the matching core run
+    logreg_raw:          {model: logreg, feature_set: raw, weighted: false}
+    lgbm_raw:            {model: lightgbm, feature_set: raw, weighted: false}
+    lgbm_restricted:     {model: lightgbm, feature_set: restricted, weighted: false}
+  diagnostic:                   # explains differences; never a candidate for selection
+    lgbm_additive:       {model: lightgbm, feature_set: engineered, weighted: false, params: {num_leaves: 2, learning_rate: 0.2}}
+  search:                       # 5 alternatives to the default; uses the better weighting from core
+    lgbm_s1_leaves31:    {params: {num_leaves: 31}}
+    lgbm_s2_leaves127:   {params: {num_leaves: 127}}
+    lgbm_s3_leaves255:   {params: {num_leaves: 255, min_child_samples: 200}}
+    lgbm_s4_regularized: {params: {num_leaves: 127, min_child_samples: 500, reg_lambda: 20.0}}
+    lgbm_s5_slow:        {params: {num_leaves: 127, learning_rate: 0.025, colsample_bytree: 0.3}}
