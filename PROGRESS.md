@@ -116,6 +116,7 @@ Started 2026-12-19 20:01 IST. Hard limit: 6 h.
 | D25 | Rehearsed the evaluation on validation and committed it before opening the test set | Finds bugs without touching the test set | Debugging on test data |
 | D26 | No retraining on training plus validation before the test | The protocol fixed training data in Phase 0 | Refitting, which might have raised results |
 | D27 | Restored the audit criterion that was changed after seeing the result | Replacing a failed check with a passing one was misleading | Keeping 20 of 20 |
+| D28 | Edited commit messages before publishing, then updated the commit IDs recorded in `scripts/audit.py` and `reports/test_access.json` | File contents, authors and dates of every commit are unchanged; only messages and IDs differ | – |
 
 ## Outstanding
 - [x] Data provided by the user and verified.

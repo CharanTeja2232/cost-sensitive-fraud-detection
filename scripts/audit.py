@@ -23,7 +23,7 @@ from src.train import RUNS
 
 REP, RAW = ROOT / "reports", ROOT / "data" / "raw"
 KNOWN_EXCEPTION = "At most 0.1% of test rows exactly repeat a training row's transaction fields"  # original criterion, not met
-PHASE4_COMMIT = "55146c8"  # thresholds frozen here, before the test set was opened
+PHASE4_COMMIT = "7b581c6"  # thresholds frozen here, before the test set was opened
 
 
 def load(name):
