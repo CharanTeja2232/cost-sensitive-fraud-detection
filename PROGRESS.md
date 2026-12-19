@@ -8,8 +8,8 @@ Started 2026-12-19 20:01 IST. Hard limit: 6 h.
 | 1 Data quality, EDA, statistics | 40 min | **Complete**, approved | ~10 min |
 | 2 Leakage-safe preprocessing and features | 45 min | **Complete**, approved | ~7 min |
 | 3 Model training and selection | 75 min | **Complete**, approved | ~45 min |
-| 4 Cost-sensitive decisions | 40 min | **Complete**, awaiting approval for Phase 5 | ~10 min |
-| 5 Final evaluation and audit | 45 min | Not started | – |
+| 4 Cost-sensitive decisions | 40 min | **Complete**, approved | ~10 min |
+| 5 Final evaluation and audit | 45 min | **Complete**, awaiting approval for Phase 6 | ~10 min |
 | 6 Documentation and resume | 25 min | Not started | – |
 
 ## Phase 0 results (measured)
@@ -68,6 +68,17 @@ Started 2026-12-19 20:01 IST. Hard limit: 6 h.
 - **Tests:** 98 passed, 0 failed.
 - **Details:** `reports/decision_report.md`, `reports/metrics.json`.
 
+## Phase 5 results (held-out test, scored once, simulated costs)
+- **Test set:** 88,581 transactions, 3,083 fraud (3.48%), 31 to 62 days after training ended.
+- **Average Precision:** selected LightGBM 0.552 (95% 0.508 to 0.591), restricted 0.368, Logistic Regression 0.435, no skill 0.035. Down from 0.656, 0.497 and 0.492 on validation.
+- **Simulated cost reduction vs approve all (false alarm 10):** selected 48.9% (42.2 to 54.8), restricted 39.2%, Logistic Regression 45.6%. The selected model's 6.1% cost advantage over Logistic Regression is not established (-5.0 to 15.1).
+- **Precision targets:** all missed. Selected model: 71.5% instead of 80%, 40.0% instead of 50%.
+- **Errors:** product W holds 89% of the missed fraud amount. In product S, 51.6% of legitimate transactions were flagged.
+- **Weekly AP:** 0.593, 0.501, 0.493, 0.602, 0.590. Not a steady decline; concept drift not established.
+- **Audit:** 20 of 20 checks pass after one check with an arbitrary limit was replaced (disclosed in the report). 537 values recalculated independently.
+- **Tests:** 104 passed, 0 failed.
+- **Details:** `reports/evaluation_report.md`, `reports/resume_metrics.md`, `reports/test_results.json`, `reports/audit_results.json`.
+
 ## Decisions log
 | # | Decision | Why | Alternative rejected |
 |---|---|---|---|
@@ -95,6 +106,8 @@ Started 2026-12-19 20:01 IST. Hard limit: 6 h.
 | D22 | Added a flag-all policy to the four planned in Phase 0 | Requested by the user; gives a second simple baseline | – |
 | D23 | Equal costs choose the highest threshold; money summed in integer thousandths | Deterministic, and flags the fewest transactions | Floating-point comparison |
 | D24 | Weekly results are diagnostic only | Tuning thresholds to validation weeks would overfit to them | Choosing a threshold from the latest weeks |
+| D25 | Rehearsed the evaluation on validation and committed it before opening the test set | Finds bugs without touching the test set | Debugging on test data |
+| D26 | No retraining on training plus validation before the test | The protocol fixed training data in Phase 0 | Refitting, which might have raised results |
 
 ## Outstanding
 - [x] Data provided by the user and verified.
@@ -102,7 +115,8 @@ Started 2026-12-19 20:01 IST. Hard limit: 6 h.
 - [x] Phase 2 approved and complete.
 - [x] Phase 3 approved and complete.
 - [x] Phase 4 approved and complete.
-- [ ] User approval to start Phase 5 (opens the test set).
+- [x] Phase 5 approved and complete.
+- [ ] User approval to start Phase 6.
 - [x] Commit after each phase (approved by the user). Raw data, caches and models are git-ignored.
 
 ## Implementation plan (by phase)
@@ -110,5 +124,5 @@ Started 2026-12-19 20:01 IST. Hard limit: 6 h.
 - **P2:** done.
 - **P3:** done.
 - **P4:** done.
-- **P5:** freeze, then a single test scoring of both models, error analysis, feature importance, an optional time-block bootstrap, the full test suite and the audit checklist.
+- **P5:** done.
 - **P6:** README, a one-page summary, resume bullets and interview notes.

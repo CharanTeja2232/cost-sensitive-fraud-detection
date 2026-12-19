@@ -1,0 +1,35 @@
+{
+ "opened_utc": "2026-12-19T19:30:00+00:00",
+ "git_commit": "78f490b063ac8a84da91ee7fd948f6e30b92fa7c",
+ "times_scored": 1,
+ "rows": 88581,
+ "checks_passed": [
+  "model files (model + fitted preprocessing)",
+  "validation scores",
+  "model settings, split and configuration",
+  "thresholds, cost model and evaluation settings",
+  "decision freeze content checksum",
+  "data, feature, metric and cost code"
+ ],
+ "predictions_sha256": "39e17cc26fb413e712349e36564e14806ce79e7ecbd2b6be3c395339fd29700e",
+ "inference": {
+  "selected_run": {
+   "run": "lgbm_s3_leaves255",
+   "preprocess_s": 0.12,
+   "predict_s": 6.23,
+   "ms_per_1000_rows": 71.7
+  },
+  "restricted_run": {
+   "run": "lgbm_restricted_matched",
+   "preprocess_s": 0.12,
+   "predict_s": 1.33,
+   "ms_per_1000_rows": 16.3
+  },
+  "baseline_run": {
+   "run": "logreg_unweighted",
+   "preprocess_s": 1.0,
+   "predict_s": 0.01,
+   "ms_per_1000_rows": 11.5
+  }
+ }
+}

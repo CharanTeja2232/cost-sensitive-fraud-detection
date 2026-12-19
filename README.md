@@ -2,7 +2,7 @@
 
 An offline research prototype that scores the fraud risk of online transactions (IEEE-CIS dataset) and turns those scores into decisions under an explicit, hypothetical cost model. It is not a production system.
 
-> Status: **Phase 4 (cost-sensitive thresholds) complete**. Validation results only; the held-out test evaluation comes in Phase 5. Results sections will be filled in only from executed code. See `PROGRESS.md`.
+> Status: **Phase 5 (held-out evaluation and audit) complete**. Final results are in [`reports/evaluation_report.md`](reports/evaluation_report.md); earlier reports show validation results. Results sections will be filled in only from executed code. See `PROGRESS.md`.
 
 ## Methodology at a glance
 - Chronological 70/15/15 train/validation/test split, with no timestamp split across sets.
@@ -56,6 +56,11 @@ The data is under the Kaggle competition rules: non-commercial and academic use 
 .venv/bin/python -m scripts.optimize_costs                                     # thresholds, policy costs and figures
 .venv/bin/python -m scripts.write_decision_report
 .venv/bin/python -m scripts.freeze_decision                                    # refuses to change an existing freeze
+.venv/bin/python -m scripts.score_split valid && .venv/bin/python -m scripts.evaluate_holdout valid   # rehearsal
+.venv/bin/python -m scripts.score_split test                                   # allowed once, from a clean commit
+.venv/bin/python -m scripts.evaluate_holdout test
+.venv/bin/python -m scripts.audit
+.venv/bin/python -m scripts.write_evaluation_report
 ```
 Findings: [`reports/data_quality_report.md`](reports/data_quality_report.md) and [`reports/statistical_analysis.md`](reports/statistical_analysis.md). Features and leakage risks: [`reports/feature_inventory.md`](reports/feature_inventory.md). Model comparison: [`reports/validation_report.md`](reports/validation_report.md). Decision policies: [`reports/decision_report.md`](reports/decision_report.md).
 
@@ -75,6 +80,7 @@ scripts/eda.py            Phase 1 EDA and statistics, training period only (plot
 scripts/build_features.py Phase 2 preprocessing run with time and memory measurements
 scripts/validation_shift.py, compare_models.py, write_validation_report.py, freeze_models.py   Phase 3 analysis and freeze
 scripts/optimize_costs.py, write_decision_report.py, freeze_decision.py   Phase 4 policies and freeze
+scripts/score_split.py, evaluate_holdout.py, audit.py, write_evaluation_report.py   Phase 5 held-out evaluation and audit
 tests/                    pytest suite (synthetic fixtures only)
 reports/                  protocol, manifests, figures, reports
 data/, artifacts/         git-ignored (raw data, caches, models)
