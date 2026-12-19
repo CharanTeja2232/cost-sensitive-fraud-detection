@@ -1,7 +1,7 @@
 # Feature inventory and preprocessing (Phase 2, log transform revised in Phase 3)
 
 Code: `src/features.py`. Measurements: `reports/preprocessing_summary.json`, produced by `python -m scripts.build_features`.
-All statistics are fitted on the 413,378 training rows only. No model has been scored and no test-set features have been built.
+All statistics are fitted on the 413,378 training rows only.
 
 ## Feature sets
 Both sets share the same preprocessing, so the Phase 3 ablation changes one thing: the engineered features.
@@ -101,7 +101,7 @@ For a feature to be legitimate, its value must have been known when the transact
 
 **The single-feature screen in Phase 1 does not show there is no leakage.** Its best ROC-AUC was 0.746, which rules out only an obvious copy of the label. It cannot detect leakage that is spread over several features, appears only in combination, or comes from counts that include future transactions.
 
-**What this means for results:** performance depends on the provider having computed `C`, `D` and `V` using past data only. Phase 3 will include one LightGBM run without these families, to show how much the result depends on them.
+**What this means for results:** performance depends on the provider having computed `C`, `D` and `V` using past data only. A LightGBM model without these families shows how much the result depends on them: on the held-out test set its Average Precision is 0.368, against 0.552 with them (see the [evaluation report](evaluation_report.md)).
 
 ## Guards that are tested
 - Transforming later data leaves every fitted value unchanged (4 pipeline combinations on test data, and on the real validation set). A control confirms the check does react when later rows are allowed into fitting.

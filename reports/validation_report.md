@@ -1,5 +1,7 @@
 # Model training and selection (Phase 3)
 
+> Written before the test set was opened. Final results are in the [evaluation report](evaluation_report.md).
+
 All results are on the **validation period**: 88,581 transactions, 3,042 of them fraud. Every model was scored on exactly the same transactions, checked by hash. **No model has been scored on the test set, no test features have been built, and no test statistic has been seen.** The only contact with test labels is an integrity check that they match the raw file, which reports just yes or no.
 
 Validation was also used for early stopping and for choosing among these runs, so **these numbers are optimistic**. Only the Phase 5 test results will count as final.

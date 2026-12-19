@@ -62,6 +62,8 @@ by_cost = table(["Policy (selected model)", "Total cost at 5", "Total cost at 10
 
 (ROOT / "reports" / "decision_report.md").write_text(f"""# Cost-sensitive decisions (Phase 4)
 
+> Written before the test set was opened. Final results are in the [evaluation report](evaluation_report.md).
+
 **All costs are simulated** under a hypothetical cost model. They are not PayPal's costs, real losses or real savings. Results are on the validation period ({D['validation']['n']:,} transactions, {D['validation']['fraud']:,} fraud). No model has been scored on the test set.
 
 ## Outcome

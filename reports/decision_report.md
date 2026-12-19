@@ -1,5 +1,7 @@
 # Cost-sensitive decisions (Phase 4)
 
+> Written before the test set was opened. Final results are in the [evaluation report](evaluation_report.md).
+
 **All costs are simulated** under a hypothetical cost model. They are not PayPal's costs, real losses or real savings. Results are on the validation period (88,581 transactions, 3,042 fraud). No model has been scored on the test set.
 
 ## Outcome

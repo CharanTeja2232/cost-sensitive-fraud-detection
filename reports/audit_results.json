@@ -1,92 +1,103 @@
 {
- "Test contamination": {
-  "Predictions unchanged since scoring (checksum)": {
-   "pass": true,
-   "detail": ""
+ "checks": {
+  "Test contamination": {
+   "Predictions unchanged since scoring (checksum)": {
+    "pass": true,
+    "detail": ""
+   },
+   "Test set scored exactly once": {
+    "pass": true,
+    "detail": "opened 2026-12-19T19:30:00+00:00"
+   },
+   "Models and thresholds frozen before the test set was opened": {
+    "pass": true,
+    "detail": "2026-12-19T19:18:59+00:00 < 2026-12-19T19:24:07+00:00 < 2026-12-19T19:30:00+00:00"
+   },
+   "Frozen files identical to the Phase 4 commit": {
+    "pass": true,
+    "detail": "7 files"
+   },
+   "Evaluation code was committed before scoring": {
+    "pass": true,
+    "detail": "78f490b"
+   }
   },
-  "Test set scored exactly once": {
-   "pass": true,
-   "detail": "opened 2026-12-19T19:30:00+00:00"
+  "Data leakage": {
+   "All three models scored the same transactions, in the same order": {
+    "pass": true,
+    "detail": "88,581 rows"
+   },
+   "No transaction ID in more than one split": {
+    "pass": true,
+    "detail": ""
+   },
+   "Every test transaction is later than all training and validation ones": {
+    "pass": true,
+    "detail": ""
+   },
+   "selected_run: no label, ID or raw time input; fitted on training rows only": {
+    "pass": true,
+    "detail": "440 inputs, 413,378 rows"
+   },
+   "restricted_run: no label, ID or raw time input; fitted on training rows only": {
+    "pass": true,
+    "detail": "73 inputs, 413,378 rows"
+   },
+   "baseline_run: no label, ID or raw time input; fitted on training rows only": {
+    "pass": true,
+    "detail": "440 inputs, 413,378 rows"
+   },
+   "Fitted product medians equal the raw training medians": {
+    "pass": true,
+    "detail": ""
+   },
+   "At most 0.1% of test rows exactly repeat a training row's transaction fields": {
+    "pass": false,
+    "detail": "180 rows (0.20%), 1 fraud"
+   }
   },
-  "Models and thresholds frozen before the test set was opened": {
-   "pass": true,
-   "detail": "2026-12-19T19:18:59+00:00 < 2026-12-19T19:24:07+00:00 < 2026-12-19T19:30:00+00:00"
+  "Metric definitions": {
+   "Every reported test metric and cost matches the independent recalculation": {
+    "pass": true,
+    "detail": "537 values, largest relative difference 2.5e-16"
+   },
+   "No-skill AP equals the test fraud rate": {
+    "pass": true,
+    "detail": "0.03480"
+   }
   },
-  "Frozen files identical to the Phase 4 commit": {
-   "pass": true,
-   "detail": "7 files"
+  "Threshold selection": {
+   "Reported policies use the frozen thresholds exactly": {
+    "pass": true,
+    "detail": ""
+   },
+   "Frozen cost thresholds are the cheapest on validation": {
+    "pass": true,
+    "detail": "no validation score on a 400-point grid is cheaper"
+   }
   },
-  "Evaluation code was committed before scoring": {
-   "pass": true,
-   "detail": "78f490b"
+  "Reproducibility": {
+   "Frozen models reproduce their saved validation scores exactly": {
+    "pass": true,
+    "detail": ""
+   },
+   "Installed packages match requirements.txt": {
+    "pass": true,
+    "detail": "13 packages"
+   },
+   "No data, models or credentials in Git": {
+    "pass": true,
+    "detail": "78 tracked files"
+   }
   }
  },
- "Data leakage": {
-  "All three models scored the same transactions, in the same order": {
-   "pass": true,
-   "detail": "88,581 rows"
-  },
-  "No transaction ID in more than one split": {
-   "pass": true,
-   "detail": ""
-  },
-  "Every test transaction is later than all training and validation ones": {
-   "pass": true,
-   "detail": ""
-  },
-  "selected_run: no label, ID or raw time input; fitted on training rows only": {
-   "pass": true,
-   "detail": "440 inputs, 413,378 rows"
-  },
-  "restricted_run: no label, ID or raw time input; fitted on training rows only": {
-   "pass": true,
-   "detail": "73 inputs, 413,378 rows"
-  },
-  "baseline_run: no label, ID or raw time input; fitted on training rows only": {
-   "pass": true,
-   "detail": "440 inputs, 413,378 rows"
-  },
-  "Fitted product medians equal the raw training medians": {
-   "pass": true,
-   "detail": ""
-  },
-  "Test rows that exactly repeat a training row's transaction fields do not affect AP (change below 0.001)": {
-   "pass": true,
-   "detail": "180 rows (0.20%), 1 fraud, largest AP change 0.0003"
-  }
- },
- "Metric definitions": {
-  "Every reported test metric and cost matches the independent recalculation": {
-   "pass": true,
-   "detail": "537 values, largest relative difference 2.5e-16"
-  },
-  "No-skill AP equals the test fraud rate": {
-   "pass": true,
-   "detail": "0.03480"
-  }
- },
- "Threshold selection": {
-  "Reported policies use the frozen thresholds exactly": {
-   "pass": true,
-   "detail": ""
-  },
-  "Frozen cost thresholds are the cheapest on validation": {
-   "pass": true,
-   "detail": "no validation score on a 400-point grid is cheaper"
-  }
- },
- "Reproducibility": {
-  "Frozen models reproduce their saved validation scores exactly": {
-   "pass": true,
-   "detail": ""
-  },
-  "Installed packages match requirements.txt": {
-   "pass": true,
-   "detail": "13 packages"
-  },
-  "No data, models or credentials in Git": {
-   "pass": true,
-   "detail": "68 tracked files"
+ "post_hoc_sensitivity": {
+  "question": "How much do results change if the repeated rows are left out?",
+  "rows_excluded": 180,
+  "ap_change": {
+   "selected_run": 0.0003049004901215513,
+   "restricted_run": 0.00022929232004242905,
+   "baseline_run": 0.0001874239652439602
   }
  }
 }

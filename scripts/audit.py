@@ -22,6 +22,7 @@ from src.config import ROOT, load_config
 from src.train import RUNS
 
 REP, RAW = ROOT / "reports", ROOT / "data" / "raw"
+KNOWN_EXCEPTION = "At most 0.1% of test rows exactly repeat a training row's transaction fields"  # original criterion, not met
 PHASE4_COMMIT = "55146c8"  # thresholds frozen here, before the test set was opened
 
 
@@ -73,11 +74,11 @@ def main() -> None:
     feats = [c for c in raw.columns if c not in ("TransactionID", "TransactionDT", "isFraud")]
     h = pd.util.hash_pandas_object(raw[feats], index=False)
     dup = h[part == "test"].isin(set(h[part == "train"])).to_numpy()
-    # First version of this check used an arbitrary limit (0.1% of rows) and failed at 0.2%. It now tests whether the repeats matter.
     yy = test.isFraud.to_numpy()
-    shift = max(abs(average_precision_score(yy, p[r]) - average_precision_score(yy[~dup], p[r][~dup])) for r in res["models"])
-    check("Data leakage", "Test rows that exactly repeat a training row's transaction fields do not affect AP (change below 0.001)", shift < 0.001,
-          f"{int(dup.sum())} rows ({dup.mean():.2%}), {int(yy[dup].sum())} fraud, largest AP change {shift:.4f}")
+    check("Data leakage", KNOWN_EXCEPTION, dup.mean() <= 0.001, f"{int(dup.sum())} rows ({dup.mean():.2%}), {int(yy[dup].sum())} fraud")
+    # Post-hoc: decided on only after seeing the repeats. It describes their effect and does not turn the check above into a pass.
+    post_hoc = {"question": "How much do results change if the repeated rows are left out?", "rows_excluded": int(dup.sum()),
+                "ap_change": {r: float(average_precision_score(yy[~dup], p[r][~dup]) - average_precision_score(yy, p[r])) for r in res["models"]}}
 
     # --- Metrics, recomputed with scikit-learn and plain arithmetic ---
     y, a, worst, compared = test.isFraud.to_numpy(), test.TransactionAmt.to_numpy(), 0.0, 0
@@ -117,13 +118,13 @@ def main() -> None:
     tracked = git("ls-files").stdout.split()
     check("Reproducibility", "No data, models or credentials in Git", not [t for t in tracked if re.search(r"\.(csv|zip|parquet|joblib|npy|pkl)$|kaggle\.json|\.env", t)], f"{len(tracked)} tracked files")
 
-    (REP / "audit_results.json").write_text(json.dumps(checks, indent=1))
+    (REP / "audit_results.json").write_text(json.dumps({"checks": checks, "post_hoc_sensitivity": post_hoc}, indent=1))
     for area, c in checks.items():
         for name, r in c.items():
             print("PASS" if r["pass"] else "FAIL", "|", area, "|", name, "|", r["detail"])
-    failed = sum(not r["pass"] for c in checks.values() for r in c.values())
-    print(f"{sum(map(len, checks.values())) - failed} passed, {failed} failed")
-    sys.exit(failed > 0)
+    failed = [name for c in checks.values() for name, r in c.items() if not r["pass"]]
+    print(f"{sum(map(len, checks.values())) - len(failed)} met, {len(failed)} not met; post-hoc:", post_hoc["ap_change"])
+    sys.exit(failed not in ([], [KNOWN_EXCEPTION]))  # any other failure is an error
 
 
 if __name__ == "__main__":

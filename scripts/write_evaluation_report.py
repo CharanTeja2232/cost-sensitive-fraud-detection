@@ -171,8 +171,10 @@ def main() -> None:
                      [[n, f"{(x := E[g][n])['n']:,}", f"{x['fraud']:,}", x["missed"], f"**{pct(x['miss_rate'])}**", pct(EV[g][n]["miss_rate"]), money(x["missed_amount"]), f"{x['false_alarms']:,}", f"**{pct(x['false_alarm_rate'])}**", pct(EV[g][n]["false_alarm_rate"])] for n in names])
     ea, ep, vp = E["amount"], E["product"], EV["product"]
     weeks = [x["average_precision"] for x in S["weekly"].values()]
-    n_pass, n_all = sum(r["pass"] for c in AUDIT.values() for r in c.values()), sum(map(len, AUDIT.values()))
-    audit = table(["Area", "Check", "Result", "Detail"], [[a, n, "Pass" if r["pass"] else "**Fail**", r["detail"]] for a, c in AUDIT.items() for n, r in c.items()])
+    checks, post = AUDIT["checks"], AUDIT["post_hoc_sensitivity"]
+    n_pass, n_all = sum(r["pass"] for c in checks.values() for r in c.values()), sum(map(len, checks.values()))
+    audit = table(["Area", "Check", "Result", "Detail"], [[a, n, "Met" if r["pass"] else "**Not met**", r["detail"]] for a, c in checks.items() for n, r in c.items()])
+    largest = max(map(abs, post["ap_change"].values()))
     inf, tr = LOG["inference"], J["validation"]["models"]
     cost = table(["Model", "Training time", "Scoring the test set", "Per 1,000 transactions"], [[NAMES[k], f"{tr[inf[k]['run']]['time_s']['train']:.0f} s", f"{inf[k]['preprocess_s'] + inf[k]['predict_s']:.1f} s", f"{inf[k]['ms_per_1000_rows']:.0f} ms"] for k in KEYS])
     label = {"ap": "AP", "reduction": "cost reduction"}
@@ -308,14 +310,15 @@ Feature importance was measured on validation in Phase 3 and was not recomputed 
 {cost}
 
 ## Audit
-{n_pass} of {n_all} checks pass. Metrics were recomputed from the raw CSV and saved predictions with scikit-learn and plain arithmetic, without the project's own metric code.
+**{n_pass} of {n_all} checks met their original criterion; one did not** (see the disclosures). Metrics were recomputed from the raw CSV and saved predictions with scikit-learn and plain arithmetic, without the project's own metric code.
 
 {audit}
 
 ### Disclosures
 - **Test-set reuse: none.** It was scored once, and no model, threshold or setting changed afterwards. The analysis code ran again on the saved predictions to produce this report.
 - **Earlier contact with test labels.** Phase 0 counted fraud over the whole labeled file, and Phase 2 checked that labels matched the raw file. Neither influenced a decision, but together with training and validation counts, the test fraud rate could have been worked out.
-- **One audit check failed at first.** It allowed at most 0.1% of test rows to repeat a training row's transaction fields exactly, and found 0.2% (180 rows, 1 fraud). The limit was arbitrary. Leaving those rows out changes AP by 0.0003, so the check now tests the effect instead.
+- **One audit criterion was not met, and I changed it after seeing the result.** The original check allowed at most 0.1% of test rows to repeat a training row's transaction fields exactly. It found 0.20% (180 rows, 1 fraud). I first replaced it with an effect-based check that passed, and reported 20 of 20. That was misleading, so the original criterion is restored here as not met.
+- **Post-hoc sensitivity check.** Leaving those 180 rows out changes AP by at most {largest:.4f}. This analysis was chosen after seeing the repeats, so it describes their effect but doesn't count as a passed check. Why the rows repeat is unknown; repeat purchases are one possibility.
 - **Rounding.** The rehearsal on validation showed a difference of 4 × 10⁻¹¹ in Logistic Regression's AP between 32-bit and 64-bit sums. It has no effect on reported values.
 - **No bug affecting the results was found.**
 
@@ -335,7 +338,7 @@ Feature importance was measured on validation in Phase 3 and was not recomputed 
 - The same cards appear in training and test, so this doesn't measure performance on entirely new customers.
 - Costs are assumptions, and they drive both the thresholds and the savings.
 """)
-    print("written;", n_pass, "of", n_all, "audit checks pass; degradation", {k: {a: [round(x, 4) for x in b] for a, b in v.items()} for k, v in G.items()})
+    print("written;", n_pass, "of", n_all, "audit checks met; degradation", {k: {a: [round(x, 4) for x in b] for a, b in v.items()} for k, v in G.items()})
 
 
 if __name__ == "__main__":
