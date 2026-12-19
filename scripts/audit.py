@@ -116,7 +116,7 @@ def main() -> None:
     diff = {k: (v, version(k)) for k, v in pins.items() if version(k) != v}
     check("Reproducibility", "Installed packages match requirements.txt", not diff, diff or f"{len(pins)} packages")
     tracked = git("ls-files").stdout.split()
-    check("Reproducibility", "No data, models or credentials in Git", not [t for t in tracked if re.search(r"\.(csv|zip|parquet|joblib|npy|pkl)$|kaggle\.json|\.env", t)], f"{len(tracked)} tracked files")
+    check("Reproducibility", "No data, models or credentials in Git", not [t for t in tracked if re.search(r"\.(csv|zip|parquet|joblib|npy|pkl)$|kaggle\.json|\.env", t)])
 
     (REP / "audit_results.json").write_text(json.dumps({"checks": checks, "post_hoc_sensitivity": post_hoc}, indent=1))
     for area, c in checks.items():

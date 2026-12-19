@@ -229,7 +229,7 @@ Feature importance was measured on validation in Phase 3 and was not recomputed 
 | Threshold selection | Frozen cost thresholds are the cheapest on validation | Met | no validation score on a 400-point grid is cheaper |
 | Reproducibility | Frozen models reproduce their saved validation scores exactly | Met |  |
 | Reproducibility | Installed packages match requirements.txt | Met | 13 packages |
-| Reproducibility | No data, models or credentials in Git | Met | 78 tracked files |
+| Reproducibility | No data, models or credentials in Git | Met |  |
 
 ### Disclosures
 - **Test-set reuse: none.** It was scored once, and no model, threshold or setting changed afterwards. The analysis code ran again on the saved predictions to produce this report.
