@@ -1,0 +1,74 @@
+{
+ "frozen_utc": "2026-12-19T19:24:07+00:00",
+ "note": "Chosen on validation only, before any model was scored on the test set.",
+ "content_sha256": "89b681451b05246a0ec15ca676102ba4462d586860bc74f8f7c5bce5cc43d82c",
+ "content": {
+  "primary_policy": {
+   "model": "selected_run",
+   "policy": "cost_optimal_fp10",
+   "threshold": 0.0014078632057423432
+  },
+  "rule": "flag when score >= threshold; approve_all flags nothing; flag_all flags everything (both stored as null)",
+  "cost_model": {
+   "missed_fraud": "transaction amount",
+   "false_positive_primary": 10.0,
+   "false_positive_sensitivity": [
+    5.0,
+    10.0,
+    25.0
+   ],
+   "correct_decisions": 0
+  },
+  "cost_unit_note": "Hypothetical. Amounts are documented as USD by the data provider.",
+  "thresholds": {
+   "selected_run": {
+    "run": "lgbm_s3_leaves255",
+    "model_file_sha256": "64b413c760caca317e887726e56ff10d8cafad3e14f9def0873182b607219097",
+    "approve_all": null,
+    "flag_all": null,
+    "default_0.5": 0.5,
+    "cost_optimal_fp5": 0.0006651642494754489,
+    "cost_optimal_fp10": 0.0014078632057423432,
+    "cost_optimal_fp25": 0.009341454912896906,
+    "precision_80": 0.16345265036497764,
+    "precision_50": 0.014018300591346976
+   },
+   "restricted_run": {
+    "run": "lgbm_restricted_matched",
+    "model_file_sha256": "ee7d27f5458bc96cb6b1ed7be472041100c650754174213663da2fc7213019ff",
+    "approve_all": null,
+    "flag_all": null,
+    "default_0.5": 0.5,
+    "cost_optimal_fp5": 0.0117491042172158,
+    "cost_optimal_fp10": 0.014008185679547917,
+    "cost_optimal_fp25": 0.08696230828894523,
+    "precision_80": 0.4277101108622698,
+    "precision_50": 0.11317583699173828
+   },
+   "baseline_run": {
+    "run": "logreg_unweighted",
+    "model_file_sha256": "7396c6af3e4b3b6a327381329662f991070102a05b0ae8ee9ebfc081933312e5",
+    "approve_all": null,
+    "flag_all": null,
+    "default_0.5": 0.5,
+    "cost_optimal_fp5": 0.02855289913713932,
+    "cost_optimal_fp10": 0.05004004016518593,
+    "cost_optimal_fp25": 0.10257331281900406,
+    "precision_80": 0.5529442429542542,
+    "precision_50": 0.2161773443222046
+   }
+  },
+  "chosen_on": {
+   "split": "validation",
+   "ids_sha256": "6c2b31ee566923ac438f72c11e05e1c8047ac04c5975d082a1de15e089945ee3"
+  },
+  "frozen_models_file_sha256": "b871910cc5dd2f61a92c1dfee88c12de692408ba4275d1e4b2eeb5f9cffd6626",
+  "cost_and_evaluation_config_sha256": "b3eeb27b5dde61d1c15011f8f4a9be8ab6c86c0d305ae51368ff2c1604442f3b",
+  "code_sha256": {
+   "src/data.py": "fec2d9a762ceee6bb7a4e6d991fda18cfca0d75d21e93a88864bea56672f60b8",
+   "src/features.py": "bd331b4e0378253730bc59d5235277ec1e8a40bc6cab91d942c599777aa8e5a5",
+   "src/evaluate.py": "f84c6f1f38c95d355cb9860b441bcc6d9730187d1f798af1b03ea1bd47c42d7d",
+   "src/decision.py": "96ea7613a1f54714ebc182d5a43c3b7017fb4bf55d7ce67224c7cd28fe64378f"
+  }
+ }
+}

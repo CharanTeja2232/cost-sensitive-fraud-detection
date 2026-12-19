@@ -7,8 +7,8 @@ Started 2026-12-19 20:01 IST. Hard limit: 6 h.
 | 0 Setup and dataset verification | 20 min | **Complete**, approved | ~10 min active (excludes the wait for the download) |
 | 1 Data quality, EDA, statistics | 40 min | **Complete**, approved | ~10 min |
 | 2 Leakage-safe preprocessing and features | 45 min | **Complete**, approved | ~7 min |
-| 3 Model training and selection | 75 min | **Complete**, awaiting approval for Phase 4 | ~45 min |
-| 4 Cost-sensitive decisions | 40 min | Not started | – |
+| 3 Model training and selection | 75 min | **Complete**, approved | ~45 min |
+| 4 Cost-sensitive decisions | 40 min | **Complete**, awaiting approval for Phase 5 | ~10 min |
 | 5 Final evaluation and audit | 45 min | Not started | – |
 | 6 Documentation and resume | 25 min | Not started | – |
 
@@ -57,6 +57,17 @@ Started 2026-12-19 20:01 IST. Hard limit: 6 h.
 - **Frozen:** selected, restricted and Logistic Regression models, with checksums in `reports/frozen_models.json`.
 - **Details:** `reports/validation_report.md`, `reports/metrics.json`.
 
+## Phase 4 results (measured, validation only, simulated costs)
+- **Primary policy:** selected model, flag at score >= 0.0014078632057423432 (false alarm costs 10). Total cost 161,503.
+- **Reduction:** 67.5% vs approve all (95% 63.0 to 71.8), 81.1% vs flag all, 50.3% vs a 0.5 threshold.
+- **Trade-off:** catches 81.9% of fraud at 24.4% precision, flagging 11.5% of transactions.
+- **Other models at their own best thresholds:** restricted 56.8%, Logistic Regression 55.5% vs approve all.
+- **Sensitivity (selected model, vs approve all):** 77.5% at 5, 67.5% at 10, 54.0% at 25.
+- **Stability:** weekly savings fall from 74.4% to 58.4% by week 4. A threshold from weeks 1-2 alone is identical to the frozen one.
+- **Frozen:** `reports/frozen_decision.json`, content checksum `89b681451b05246a...`.
+- **Tests:** 98 passed, 0 failed.
+- **Details:** `reports/decision_report.md`, `reports/metrics.json`.
+
 ## Decisions log
 | # | Decision | Why | Alternative rejected |
 |---|---|---|---|
@@ -81,19 +92,23 @@ Started 2026-12-19 20:01 IST. Hard limit: 6 h.
 | D19 | Searched LightGBM settings with the unweighted loss, not the higher-scoring weighted one | Weighted runs hit the tree limit, so settings were not comparable | Raising the limit (about 40 more minutes) |
 | D20 | Selected the 255-leaf model | Highest AP, and ahead of the default in every validation week | The default model: 4 times faster, 0.015 lower AP |
 | D21 | Froze a restricted model with the same settings as the selected one | Makes the test comparison about features only | The restricted run with default settings |
+| D22 | Added a flag-all policy to the four planned in Phase 0 | Requested by the user; gives a second simple baseline | – |
+| D23 | Equal costs choose the highest threshold; money summed in integer thousandths | Deterministic, and flags the fewest transactions | Floating-point comparison |
+| D24 | Weekly results are diagnostic only | Tuning thresholds to validation weeks would overfit to them | Choosing a threshold from the latest weeks |
 
 ## Outstanding
 - [x] Data provided by the user and verified.
 - [x] Phase 1 approved and complete.
 - [x] Phase 2 approved and complete.
 - [x] Phase 3 approved and complete.
-- [ ] User approval to start Phase 4.
+- [x] Phase 4 approved and complete.
+- [ ] User approval to start Phase 5 (opens the test set).
 - [x] Commit after each phase (approved by the user). Raw data, caches and models are git-ignored.
 
 ## Implementation plan (by phase)
 - **P1:** done.
 - **P2:** done.
 - **P3:** done.
-- **P4:** `src/decision.py` adds the cost function, a threshold sweep on validation, the policy table, FP cost 5/10/25 sensitivity, and the frozen config.
+- **P4:** done.
 - **P5:** freeze, then a single test scoring of both models, error analysis, feature importance, an optional time-block bootstrap, the full test suite and the audit checklist.
 - **P6:** README, a one-page summary, resume bullets and interview notes.

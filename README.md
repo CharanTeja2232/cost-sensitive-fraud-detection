@@ -2,7 +2,7 @@
 
 An offline research prototype that scores the fraud risk of online transactions (IEEE-CIS dataset) and turns those scores into decisions under an explicit, hypothetical cost model. It is not a production system.
 
-> Status: **Phase 3 (model training and selection) complete**. Validation results only; the held-out test evaluation comes in Phase 5. Results sections will be filled in only from executed code. See `PROGRESS.md`.
+> Status: **Phase 4 (cost-sensitive thresholds) complete**. Validation results only; the held-out test evaluation comes in Phase 5. Results sections will be filled in only from executed code. See `PROGRESS.md`.
 
 ## Methodology at a glance
 - Chronological 70/15/15 train/validation/test split, with no timestamp split across sets.
@@ -53,8 +53,11 @@ The data is under the Kaggle competition rules: non-commercial and academic use 
 .venv/bin/python -m scripts.compare_models report lgbm_s3_leaves255            # -> reports/metrics.json and figures
 .venv/bin/python -m scripts.write_validation_report
 .venv/bin/python -m scripts.freeze_models                                      # refuses to change an existing freeze
+.venv/bin/python -m scripts.optimize_costs                                     # thresholds, policy costs and figures
+.venv/bin/python -m scripts.write_decision_report
+.venv/bin/python -m scripts.freeze_decision                                    # refuses to change an existing freeze
 ```
-Findings: [`reports/data_quality_report.md`](reports/data_quality_report.md) and [`reports/statistical_analysis.md`](reports/statistical_analysis.md). Features and leakage risks: [`reports/feature_inventory.md`](reports/feature_inventory.md). Model comparison: [`reports/validation_report.md`](reports/validation_report.md).
+Findings: [`reports/data_quality_report.md`](reports/data_quality_report.md) and [`reports/statistical_analysis.md`](reports/statistical_analysis.md). Features and leakage risks: [`reports/feature_inventory.md`](reports/feature_inventory.md). Model comparison: [`reports/validation_report.md`](reports/validation_report.md). Decision policies: [`reports/decision_report.md`](reports/decision_report.md).
 
 ## Repository layout
 ```
@@ -64,12 +67,14 @@ src/data.py               CSV loading, validated join, locked chronological spli
 src/stats.py              rank effects, chi-square with pooling, stratified odds ratios, day bootstrap
 src/features.py           training-fitted features and preprocessing pipelines for both models
 src/train.py              runs the experiments listed in the config, one process per run
+src/decision.py           simulated cost model and empirical threshold selection
 src/evaluate.py           metrics, precision-target thresholds, paired day bootstrap
 scripts/verify_data.py    Phase 0 dataset verification -> reports/data_manifest.json
 scripts/make_split.py     Phase 1 split lock (reads no labels)
 scripts/eda.py            Phase 1 EDA and statistics, training period only (plots in eda_figures.py)
 scripts/build_features.py Phase 2 preprocessing run with time and memory measurements
 scripts/validation_shift.py, compare_models.py, write_validation_report.py, freeze_models.py   Phase 3 analysis and freeze
+scripts/optimize_costs.py, write_decision_report.py, freeze_decision.py   Phase 4 policies and freeze
 tests/                    pytest suite (synthetic fixtures only)
 reports/                  protocol, manifests, figures, reports
 data/, artifacts/         git-ignored (raw data, caches, models)

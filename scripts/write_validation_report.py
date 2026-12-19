@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 
+from scripts.report_utils import pct, table
 from src.config import ROOT
 
 V = json.loads((ROOT / "reports" / "metrics.json").read_text())["validation"]
@@ -14,14 +15,6 @@ NAMES = {"lgbm_s3_leaves255": "**LightGBM, 255 leaves (selected)**", "lgbm_weigh
          "lgbm_restricted_matched": "**LightGBM without C, D, V (frozen)**", "lgbm_additive": "LightGBM, additive (diagnostic)",
          "logreg_unweighted": "**Logistic Regression (frozen)**", "logreg_raw": "Logistic Regression, raw features",
          "lgbm_restricted": "LightGBM without C, D, V, default settings", "logreg_weighted": "Logistic Regression, class-weighted"}
-
-
-def table(head, rows):
-    return "\n".join(["| " + " | ".join(head) + " |", "|" + "---|" * len(head), *("| " + " | ".join(map(str, r)) + " |" for r in rows)])
-
-
-def pct(x, n=1):
-    return "–" if x is None else f"{100 * x:.{n}f}%"
 
 
 def diff(k):
