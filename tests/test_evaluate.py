@@ -3,7 +3,7 @@ import numpy as np
 import pytest
 from sklearn.metrics import average_precision_score, confusion_matrix, f1_score, precision_recall_curve
 
-from src.evaluate import at_threshold, evaluate, paired_day_bootstrap, threshold_for_precision
+from src.evaluate import _weighted_ap, at_threshold, evaluate, paired_day_bootstrap, threshold_for_precision
 
 Y = np.array([1, 0, 1, 1, 0, 0, 1, 0])
 S = np.array([.9, .8, .7, .6, .5, .4, .3, .2])
@@ -79,3 +79,11 @@ def test_paired_bootstrap_detects_a_consistent_gap():
     d = r["differences"]
     assert d["good - bad"]["ci95"][0] > 0 and d["same - good"] == {"diff": 0.0, "ci95": [0.0, 0.0]}
     assert d["good - bad"]["diff"] == pytest.approx(average_precision_score(y, good) - average_precision_score(y, bad))
+
+
+def test_fast_weighted_ap_matches_sklearn_including_ties_and_zero_weights():
+    rng = np.random.default_rng(2)
+    y, s, w = rng.integers(0, 2, 2000), rng.random(2000).round(2), rng.integers(0, 4, 2000).astype(float)
+    f = _weighted_ap(y, s)
+    assert f(np.ones(2000)) == pytest.approx(average_precision_score(y, s))
+    assert f(w) == pytest.approx(average_precision_score(y, s, sample_weight=w))

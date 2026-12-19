@@ -55,9 +55,10 @@ features:                       # set in Phase 2, before any validation result
     raw: {engineered: false}
     engineered: {engineered: true}
     restricted: {engineered: true, exclude_families: [C, D, V]}   # drops inputs whose timing cannot be verified
+    no_frequency: {engineered: true, frequency_cols: []}          # engineered set without the 6 count features
 
 models:                         # fixed in Phase 3 before any validation score was seen
-  logreg: {C: 1.0, solver: lbfgs, max_iter: 2000, tol: 0.0001}
+  logreg: {C: 1.0, solver: lbfgs, max_iter: 10000, tol: 0.0001}   # limit raised from 2000: unweighted runs had not converged
   lightgbm:
     n_estimators: 4000          # upper limit; early stopping on validation AP picks the number used
     early_stopping_rounds: 100
@@ -79,11 +80,21 @@ experiments:
     logreg_raw:          {model: logreg, feature_set: raw, weighted: false}
     lgbm_raw:            {model: lightgbm, feature_set: raw, weighted: false}
     lgbm_restricted:     {model: lightgbm, feature_set: restricted, weighted: false}
+  ablation_added:               # requested after the core results were seen
+    lgbm_no_frequency:   {model: lightgbm, feature_set: no_frequency, weighted: false}
+    lgbm_restricted_matched: {model: lightgbm, feature_set: restricted, weighted: false, params: {num_leaves: 255, min_child_samples: 200}}  # same settings as the selected model
   diagnostic:                   # explains differences; never a candidate for selection
     lgbm_additive:       {model: lightgbm, feature_set: engineered, weighted: false, params: {num_leaves: 2, learning_rate: 0.2}}
-  search:                       # 5 alternatives to the default; uses the better weighting from core
+  # 5 alternatives to the default, all unweighted. Changed after the core runs: the original rule was
+  # 'use the better weighting', but weighted runs hit the tree limit, so variants would not be comparable.
+  search:
     lgbm_s1_leaves31:    {params: {num_leaves: 31}}
     lgbm_s2_leaves127:   {params: {num_leaves: 127}}
     lgbm_s3_leaves255:   {params: {num_leaves: 255, min_child_samples: 200}}
     lgbm_s4_regularized: {params: {num_leaves: 127, min_child_samples: 500, reg_lambda: 20.0}}
     lgbm_s5_slow:        {params: {num_leaves: 127, learning_rate: 0.025, colsample_bytree: 0.3}}
+
+selection:                      # chosen on validation only, end of Phase 3
+  selected_run: lgbm_s3_leaves255
+  baseline_run: logreg_unweighted
+  restricted_run: lgbm_restricted_matched   # same hyperparameters, without the C, D and V features

@@ -4,7 +4,7 @@ Every run uses its own process, so peak memory is per run. Logistic Regression a
 go in separate lanes (one of each at a time). The test split is never loaded here.
 
 Usage: python -m src.train core ablation diagnostic     # groups, any order
-       python -m src.train search                       # needs the core results
+       python -m src.train search
 """
 from __future__ import annotations
 
@@ -34,11 +34,7 @@ def resolve(cfg: dict, name: str) -> dict:
     """Full specification of one experiment, including final hyperparameters."""
     ex = cfg["experiments"]
     group = next(g for g in ex if name in ex[g])
-    spec = {"model": "lightgbm", "feature_set": "engineered", **(ex[group][name] or {})}
-    if group == "search":
-        ap = {w: json.loads((RUNS / f"lgbm_{w}.json").read_text())["validation"]["average_precision"]
-              for w in ("unweighted", "weighted")}
-        spec["weighted"] = ap["weighted"] > ap["unweighted"]
+    spec = {"model": "lightgbm", "feature_set": "engineered", "weighted": False, **ex[group][name]}
     params = {**cfg["models"][spec["model"]], **spec.pop("params", {})}
     return {"name": name, "group": group, **spec, "params": params}
 
@@ -63,7 +59,7 @@ def fit_lightgbm(spec, cfg, Ztr, ytr, Zva, yva, categorical):
     clf = lgb.LGBMClassifier(**p, scale_pos_weight=ratio if spec["weighted"] else 1.0,
                              random_state=cfg["project"]["seed"], n_jobs=cfg["project"]["n_threads"],
                              deterministic=True, force_col_wise=True, verbose=-1, metric="None")
-    clf.fit(Ztr, ytr, eval_set=[(Zva, yva)], categorical_feature=categorical,
+    clf.fit(Ztr, ytr, eval_X=(Zva,), eval_y=(yva,), categorical_feature=categorical,
             eval_metric=lambda y, s: ("ap", average_precision_score(y, s), True),
             callbacks=[lgb.early_stopping(patience, verbose=False)])
     return clf, {"best_iteration": int(clf.best_iteration_), "max_iterations": p["n_estimators"],
@@ -103,7 +99,7 @@ def run(spec: dict) -> dict:
     joblib.dump({"preprocessor": pre, "model": clf, "spec": spec}, RUNS / f"{spec['name']}.joblib", compress=3)
     n = len(yva)
     res = {**spec, "n_features": int(Ztr.shape[1]), "status": status,
-           "output_meaning": "risk score (class-weighted, not a probability)" if spec["weighted"] else "uncalibrated probability estimate",
+           "output_meaning": "risk score (class-weighted)" if spec["weighted"] else "risk score (uncalibrated)",
            "validation_ids_sha256": valid_ids, "validation_labels_sha256": hashlib.sha256(yva.astype(np.int8).tobytes()).hexdigest(),
            "validation": evaluate(yva, score, cfg["evaluation"]["precision_targets"]),
            "mean_validation_score": float(score.mean()),

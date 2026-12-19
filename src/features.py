@@ -229,7 +229,9 @@ def linear_encoder(min_count: int, n_identity_drop: int) -> ColumnTransformer:
 def make_preprocessor(model: str, cfg: dict, feature_set: str) -> Pipeline:
     """Preprocessing for 'lightgbm' (native NaN and integer categories) or 'logreg' (sparse matrix)."""
     f = cfg["features"]
-    steps = [("features", FeatureBuilder(cfg["data"], f, **f["feature_sets"][feature_set]))]
+    options = dict(f["feature_sets"][feature_set])
+    f = {**f, "frequency_cols": options.pop("frequency_cols", f["frequency_cols"])}  # a set may override these
+    steps = [("features", FeatureBuilder(cfg["data"], f, **options))]
     if model == "logreg":
         n_drop = sum(map(is_identity_col, cfg["data"]["categorical_cols"])) if steps[0][1].engineered else 0
         steps.append(("encode", linear_encoder(f["min_category_count"], n_drop)))

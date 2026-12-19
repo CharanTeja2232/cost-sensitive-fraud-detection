@@ -58,22 +58,36 @@ def evaluate(y: np.ndarray, score: np.ndarray, targets: dict[str, float]) -> dic
             **{f"precision_target_{int(round(v * 100))}": threshold_for_precision(y, score, v) for v in targets.values()}}
 
 
+def _weighted_ap(y: np.ndarray, score: np.ndarray):
+    """Return f(row_weights) -> AP, with the sorting done once. Equals sklearn's weighted AP."""
+    order = np.argsort(-score, kind="stable")
+    ys, ends = y[order].astype(float), np.r_[np.flatnonzero(np.diff(score[order])), len(score) - 1]
+
+    def ap(w: np.ndarray) -> float:
+        ws = w[order]
+        tp, n = np.cumsum(ws * ys)[ends], np.cumsum(ws)[ends]
+        precision = np.divide(tp, n, out=np.zeros_like(tp), where=n > 0)
+        return float((np.diff(tp, prepend=0.0) * precision).sum() / tp[-1])
+    return ap
+
+
 def paired_day_bootstrap(y: np.ndarray, day: np.ndarray, scores: dict[str, np.ndarray],
                          pairs: list[tuple[str, str]], n_boot: int, seed: int) -> dict:
     """95% intervals for AP and for AP differences, resampling whole days.
 
-    Every model is evaluated on the same resampled days, so differences are paired.
+    A resample is expressed as a weight per day (how often it was drawn). Every model is evaluated
+    on the same resampled days, so differences are paired.
     """
-    rng = np.random.default_rng(seed)
-    rows = [np.flatnonzero(day == d) for d in np.unique(day)]
-    ap = {k: np.empty(n_boot) for k in scores}
-    for b in range(n_boot):
-        i = np.concatenate([rows[j] for j in rng.integers(0, len(rows), len(rows))])
-        for k, s in scores.items():
-            ap[k][b] = average_precision_score(y[i], s[i])
+    di = np.unique(day, return_inverse=True)[1]
+    k = di.max() + 1
+    draws = np.random.default_rng(seed).multinomial(k, np.full(k, 1 / k), size=n_boot).astype(float)
+    ap = {}
+    for name, s in scores.items():
+        f = _weighted_ap(np.asarray(y), np.asarray(s, dtype=float))
+        ap[name] = np.array([f(w[di]) for w in draws])
 
     def ci(v):
         return [float(x) for x in np.percentile(v, [2.5, 97.5])]
-    point = {k: average_precision_score(y, s) for k, s in scores.items()}
-    return {"n_days": len(rows), "n_boot": n_boot, "ap_ci95": {k: ci(v) for k, v in ap.items()},
+    point = {name: average_precision_score(y, s) for name, s in scores.items()}
+    return {"n_days": int(k), "n_boot": n_boot, "ap_ci95": {name: ci(v) for name, v in ap.items()},
             "differences": {f"{a} - {b}": {"diff": float(point[a] - point[b]), "ci95": ci(ap[a] - ap[b])} for a, b in pairs}}

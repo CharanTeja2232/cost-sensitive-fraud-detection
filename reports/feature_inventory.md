@@ -1,4 +1,4 @@
-# Feature inventory and preprocessing (Phase 2)
+# Feature inventory and preprocessing (Phase 2, log transform revised in Phase 3)
 
 Code: `src/features.py`. Measurements: `reports/preprocessing_summary.json`, produced by `python -m scripts.build_features`.
 All statistics are fitted on the 413,378 training rows only. No model has been scored and no test-set features have been built.
@@ -25,7 +25,7 @@ Both sets share the same preprocessing, so the Phase 3 ablation changes one thin
 | `relative_hour` | (`TransactionDT` ÷ 3600) mod 24 | – | Always known | Fraud rate varies from about 2% to 10% by hour |
 
 - **`relative_hour` is not a local clock hour.** The reference time and the customers' time zones are undisclosed.
-- **Log amount is not a separate column.** Logistic Regression already applies a signed log to every raw numeric input, including the amount, in both feature sets. LightGBM splits on order, so a log would not change its choices.
+- **Log amount is not a separate column.** The Logistic Regression pipeline already logs the amount in both feature sets (see the audit below). LightGBM splits on order, so a log would not change its choices.
 - **`amt_vs_product_log_ratio` should help LightGBM more.** For Logistic Regression it is almost a combination of log amount and the product indicators, which the model already has.
 
 ## Excluded columns
@@ -52,21 +52,37 @@ Both sets share the same preprocessing, so the Phase 3 ablation changes one thin
 
 ## Pipelines
 **Logistic Regression** (sparse matrix)
-1. Raw numerics: signed log, median imputation, scaling without centring, so zeros stay zero.
+1. Raw numerics: signed log for selected skewed columns (see the audit below), median imputation, scaling without centring, so zeros stay zero.
 2. One missing-value flag per block of columns that go missing together (32 flags instead of hundreds).
 3. Sparse one-hot encoding of categories and relative hour.
 
 **LightGBM:** numeric gaps are passed through as missing, and categories as integer codes for native categorical splits.
+
+## Log-transform audit (Logistic Regression only)
+Phase 2 logged all 381 raw numeric inputs. The audit, on training data only, found that this **increased absolute skewness in 23 columns**, mostly small counts and `V` ranks that were already roughly symmetric. The rule is now selective.
+
+- **Rule:** log a column only if its absolute training skewness is above 2 **and** the log reduces it. Both conditions are fitted on training data. The cut-off of 2 is a rule of thumb and was not tuned.
+- **Result:** 331 columns are logged and 50 are left as they are (37 `V`, 7 `D`, 6 `id_`).
+- **Example:** the amount's skewness falls from 17.6 to 0.5, and it is logged. `id_03` would have gone from 0.3 to 3.2, so it is not.
+
+| Values | Handling by sign(x) · log(1 + \|x\|) |
+|---|---|
+| Zero | Stays exactly 0, so the matrix stays sparse |
+| Positive | log(1 + x): large values are compressed, order is kept |
+| Negative (15 columns have some) | Mirror image of the positive side, so no shift or clipping is needed and order is kept |
+| Missing | Stays missing until imputation |
+
+**Why log at all:** Logistic Regression is linear in its inputs, so a few extreme values can dominate a coefficient. Median skewness before the log was 20.6 for `C` and 11.8 for `V`. LightGBM does not need this step and does not use it.
 
 ## Measured cost
 Each run had its own process, two at a time, with 8 threads configured.
 
 | Pipeline | Fit + transform training | Transform validation (88,581 rows) | Training matrix | Peak process memory |
 |---|---|---|---|---|
-| Logistic Regression, raw | 17.5 s | 1.0 s | 741 MiB | 3.1 GiB |
-| Logistic Regression, engineered | 19.7 s | 0.9 s | 689 MiB | 4.8 GiB |
-| LightGBM, raw | 1.3 s | 0.1 s | 678 MiB | 1.7 GiB |
-| LightGBM, engineered | 1.5 s | 0.2 s | 694 MiB | 2.5 GiB |
+| Logistic Regression, raw | 24.9 s | 1.0 s | 741 MiB | 4.5 GiB |
+| Logistic Regression, engineered | 24.0 s | 1.4 s | 689 MiB | 5.5 GiB |
+| LightGBM, raw | 1.3 s | 0.1 s | 678 MiB | 2.2 GiB |
+| LightGBM, engineered | 1.6 s | 0.1 s | 694 MiB | 3.5 GiB |
 
 The engineered Logistic Regression matrix is 11% non-zero. Stored densely, it would need 3,091 MiB instead of 689.
 

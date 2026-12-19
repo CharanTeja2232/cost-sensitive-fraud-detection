@@ -6,8 +6,8 @@ Started 2026-12-19 20:01 IST. Hard limit: 6 h.
 |---|---|---|---|
 | 0 Setup and dataset verification | 20 min | **Complete**, approved | ~10 min active (excludes the wait for the download) |
 | 1 Data quality, EDA, statistics | 40 min | **Complete**, approved | ~10 min |
-| 2 Leakage-safe preprocessing and features | 45 min | **Complete**, awaiting approval for Phase 3 | ~7 min |
-| 3 Model training and selection | 75 min | Not started | – |
+| 2 Leakage-safe preprocessing and features | 45 min | **Complete**, approved | ~7 min |
+| 3 Model training and selection | 75 min | **Complete**, awaiting approval for Phase 4 | ~45 min |
 | 4 Cost-sensitive decisions | 40 min | Not started | – |
 | 5 Final evaluation and audit | 45 min | Not started | – |
 | 6 Documentation and resume | 25 min | Not started | – |
@@ -47,6 +47,16 @@ Started 2026-12-19 20:01 IST. Hard limit: 6 h.
 - **Tests:** 50 passed, 0 failed.
 - **Details:** `reports/feature_inventory.md`, `reports/preprocessing_summary.json`.
 
+## Phase 3 results (measured, validation only)
+- **Selected:** unweighted LightGBM, 255 leaves, 2,144 trees. AP 0.6563 (95% 0.616 to 0.701), ROC-AUC 0.9320.
+- **Comparisons:** Logistic Regression AP 0.4921 (converged). LightGBM without `C`, `D`, `V` AP 0.4966. No skill 0.0343.
+- **Recall at 80% / 50% precision:** selected 50.6% / 66.4%; restricted 26.9% / 47.3%; Logistic Regression 30.9% / 45.4%.
+- **Ablations:** engineered features -0.0001 and count features -0.0007 for LightGBM, so no measurable gain. Removing `C`, `D`, `V` costs 0.160.
+- **Weekly AP of the selected model:** 0.802, 0.674, 0.569, 0.539, 0.602. The cause is not established.
+- **Calibration:** average score 1.74% against a 3.43% fraud rate. Outputs are treated as risk scores.
+- **Frozen:** selected, restricted and Logistic Regression models, with checksums in `reports/frozen_models.json`.
+- **Details:** `reports/validation_report.md`, `reports/metrics.json`.
+
 ## Decisions log
 | # | Decision | Why | Alternative rejected |
 |---|---|---|---|
@@ -66,18 +76,24 @@ Started 2026-12-19 20:01 IST. Hard limit: 6 h.
 | D14 | Log amount is applied inside the Logistic Regression pipeline, not as an extra column | It would duplicate an existing input, and LightGBM is unaffected by it | A redundant feature |
 | D15 | Dropped the amount-cents and day-of-week ideas from the earlier plan | Not supported by a Phase 1 finding | Adding untested features |
 | D16 | Phase 3 adds one LightGBM run without the `C`, `D` and `V` families | Shows how much results rely on features whose timing can't be verified | Only stating the risk |
+| D17 | Log only columns with skewness above 2 that the log improves | Logging everything worsened 23 columns | Log every numeric input |
+| D18 | Raised the Logistic Regression iteration limit from 2,000 to 10,000 after two runs failed to converge | Unconverged results had reversed the ablation | Reporting unconverged scores |
+| D19 | Searched LightGBM settings with the unweighted loss, not the higher-scoring weighted one | Weighted runs hit the tree limit, so settings were not comparable | Raising the limit (about 40 more minutes) |
+| D20 | Selected the 255-leaf model | Highest AP, and ahead of the default in every validation week | The default model: 4 times faster, 0.015 lower AP |
+| D21 | Froze a restricted model with the same settings as the selected one | Makes the test comparison about features only | The restricted run with default settings |
 
 ## Outstanding
 - [x] Data provided by the user and verified.
 - [x] Phase 1 approved and complete.
 - [x] Phase 2 approved and complete.
-- [ ] User approval to start Phase 3.
+- [x] Phase 3 approved and complete.
+- [ ] User approval to start Phase 4.
 - [x] Commit after each phase (approved by the user). Raw data, caches and models are git-ignored.
 
 ## Implementation plan (by phase)
 - **P1:** done.
 - **P2:** done.
-- **P3:** `src/train.py` trains the baseline, Logistic Regression (×2 weightings) and LightGBM (×2 weightings + ≤6 configurations, early stopping). `src/evaluate.py` computes metrics. Results go to `reports/metrics.json`, plus one feature ablation.
+- **P3:** done.
 - **P4:** `src/decision.py` adds the cost function, a threshold sweep on validation, the policy table, FP cost 5/10/25 sensitivity, and the frozen config.
 - **P5:** freeze, then a single test scoring of both models, error analysis, feature importance, an optional time-block bootstrap, the full test suite and the audit checklist.
 - **P6:** README, a one-page summary, resume bullets and interview notes.

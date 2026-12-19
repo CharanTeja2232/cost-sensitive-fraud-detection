@@ -241,3 +241,11 @@ def test_saved_real_preprocessor_was_fitted_on_the_training_period_only():
     raw = load_split(load_config(), "train", columns=["TransactionAmt", "ProductCD", "card1"])
     assert b.product_median_ == raw.groupby("ProductCD").TransactionAmt.median().to_dict()
     assert b.freq_["card1"].sum() == tr["rows"]
+
+
+def test_no_frequency_set_removes_only_the_count_features(train):
+    cfg = {**CFG, "features": {**CFG["features"], "feature_sets": {"nf": {"engineered": True, "frequency_cols": []}}}}
+    full = make_preprocessor("lightgbm", CFG, "engineered").fit_transform(train)
+    small = make_preprocessor("lightgbm", cfg, "nf").fit_transform(train)
+    assert set(full) - set(small) == {"card1_log_count", "R_emaildomain_log_count"}
+    pd.testing.assert_frame_equal(full[small.columns], small)
