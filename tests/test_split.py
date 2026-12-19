@@ -1,9 +1,11 @@
 """Chronological split tests: synthetic fixtures, plus checks on the locked manifest."""
+import json
+
 import numpy as np
 import pandas as pd
 import pytest
 
-from src.config import load_config, path
+from src.config import ROOT, load_config, path
 from src.data import assign_split, id_hash, load_manifest, load_split, split_boundaries
 
 
@@ -42,3 +44,16 @@ def test_locked_splits_are_disjoint_chronological_and_complete():
     assert sum(map(len, ids)) == m["total_rows"]
     t = {k: p["TransactionDT"] for k, p in parts.items()}
     assert t["train"].max() < t["valid"].min() and t["valid"].max() < t["test"].min()
+
+
+def test_eda_results_cover_the_training_period_only():
+    r, m = json.loads((ROOT / "reports" / "eda_results.json").read_text()), load_manifest()
+    train = m["splits"]["train"]
+    assert r["data_quality"]["rows"] == r["time"]["n"] == train["rows"]
+    assert r["time_range"] == [train["time_min"], train["time_max"]]
+    assert r["time_range"][1] < m["valid_start"]
+
+
+def test_split_manifest_contains_no_label_information():
+    text = (ROOT / "reports" / "split_manifest.json").read_text()
+    assert "fraud" not in text.lower() and "prevalence" not in text.lower()

@@ -4,8 +4,8 @@ Started 2026-12-19 20:01 IST. Hard limit: 6 h.
 
 | Phase | Budget | Status | Elapsed |
 |---|---|---|---|
-| 0 Setup and dataset verification | 20 min | **Complete**, awaiting approval for Phase 1 | ~10 min active (excludes the wait for the download) |
-| 1 Data quality, EDA, statistics | 40 min | Not started | – |
+| 0 Setup and dataset verification | 20 min | **Complete**, approved | ~10 min active (excludes the wait for the download) |
+| 1 Data quality, EDA, statistics | 40 min | **Complete**, awaiting approval for Phase 2 | ~10 min |
 | 2 Leakage-safe preprocessing and features | 45 min | Not started | – |
 | 3 Model training and selection | 75 min | Not started | – |
 | 4 Cost-sensitive decisions | 40 min | Not started | – |
@@ -28,6 +28,16 @@ Started 2026-12-19 20:01 IST. Hard limit: 6 h.
   - Schema: 433 candidate input columns before feature selection (402 numeric, 31 text). All 49 documented categorical columns are present.
 - **Feasibility:** the joined table uses 1.06 GB in memory. CSV verification peaked at about 5.3 GB. LightGBM took 5.1 s for 100 rounds on the first 70% of rows (413,378 × 433), with a 3.75 GB peak. That was a timing probe only and no metrics were computed. Full-data training is feasible, so no subsampling is needed.
 
+## Phase 1 results (measured, training period only)
+- **Split locked and committed before label analysis:** train 413,378 / validation 88,581 / test 88,581 rows (70/15/15). Boundaries at `TransactionDT` 10,438,003 and 13,151,880. Validation and test labels have not been analyzed; they were only part of the single overall fraud count in Phase 0.
+- **Class balance:** 14,538 of 413,378 are fraud (3.52%). The day-bootstrap interval is 3.8 times wider than the one assuming independent rows.
+- **Missingness:** 371 of 432 input columns have gaps, and 229 are more than half empty. 73.4% of rows have no identity record. Product W never has one.
+- **Amount:** no overall rank difference (Cliff's delta -0.001, p = 0.80), but 0.214 within product (95% 0.194 to 0.234).
+- **Identity record:** raw odds ratio 3.60, product-adjusted 2.20 (95% 1.81 to 2.66). The evidence comes from product C only.
+- **Categories:** strongest are `R_emaildomain` (V = 0.165) and `ProductCD` (V = 0.161). `card4` is significant but negligible (V = 0.018).
+- **Leakage screen:** the best single numeric feature has ROC-AUC 0.746, so there is no obvious label copy.
+- **Details:** `reports/data_quality_report.md`, `reports/statistical_analysis.md`, `reports/eda_results.json` and six figures.
+
 ## Decisions log
 | # | Decision | Why | Alternative rejected |
 |---|---|---|---|
@@ -37,15 +47,21 @@ Started 2026-12-19 20:01 IST. Hard limit: 6 h.
 | D4 | Pre-registered a secondary precision target of 0.50 alongside 0.80 | Avoids post-hoc target shopping if 0.80 is infeasible | Choose a fallback after seeing validation |
 | D5 | No train/validation embargo gap; label delay disclosed instead | Simplicity and time budget | 30-day gap (costs data, adds complexity) |
 | D6 | Overall label prevalence computed in Phase 0 only as one aggregate | The spec asks to verify it; no per-period label stats before the split | – |
+| D7 | Commit the split before opening training labels | Git history shows the order | Trusting a written claim |
+| D8 | Bootstrap whole days for intervals | Fraud clusters by day and card | Ordinary intervals (far too narrow) |
+| D9 | Drop `V107`, `TransactionID` and raw `TransactionDT` from inputs | Constant / time stand-ins | Keep and let the model decide |
+| D10 | No card-history or previous-fraud features | Chargebacks arrive late, so they would leak the future | Time-aware aggregates (too complex for the time available) |
+| D11 | Product-stratified amount effect, KS distance and week adjustment added after first results; labeled exploratory | Honest reporting | Presenting them as planned |
 
 ## Outstanding
 - [x] Data provided by the user and verified.
-- [ ] User approval to start Phase 1.
-- [ ] Initial git commit, after the user approves.
+- [x] Phase 1 approved and complete.
+- [ ] User approval to start Phase 2.
+- [x] Commit after each phase (approved by the user). Raw data, caches and models are git-ignored.
 
 ## Implementation plan (by phase)
-- **P1:** `src/data.py` gets `chronological_split()` (tie-aware) and a split manifest. `notebooks/01_eda.ipynb` plus `scripts/eda.py` produce 4–6 figures, training period only. Statistics: Mann-Whitney U plus Cliff's delta on amount; chi-square plus Cramér's V on ProductCD, card4/card6 and DeviceType (rare levels pooled).
-- **P2:** `src/features.py` adds log amount, DT-relative day/hour, `has_identity`, train-fitted frequency encodings, and an amount-decimal feature. Logistic Regression uses a ColumnTransformer (median impute + missing indicators + scaling; one-hot with `handle_unknown="ignore"`, min_frequency). LightGBM uses native NaN handling and category dtype with train-fitted categories. Leakage tests are added.
+- **P1:** done.
+- **P2:** `src/features.py`. Engineered features, each motivated by Phase 1: log amount; amount relative to the product's training median; amount cents; relative hour and day of week; `has_identity`; count of missing identity fields among rows with a record; training-fitted frequency encodings. Logistic Regression pipeline: signed-log, median imputation, one missing flag per block, scaling, one-hot with unseen and rare handling. LightGBM pipeline: native missing values, categories fixed from training. Leakage tests and a feature inventory. Validation and test prevalence reported once.
 - **P3:** `src/train.py` trains the baseline, Logistic Regression (×2 weightings) and LightGBM (×2 weightings + ≤6 configurations, early stopping). `src/evaluate.py` computes metrics. Results go to `reports/metrics.json`, plus one feature ablation.
 - **P4:** `src/decision.py` adds the cost function, a threshold sweep on validation, the policy table, FP cost 5/10/25 sensitivity, and the frozen config.
 - **P5:** freeze, then a single test scoring of both models, error analysis, feature importance, an optional time-block bootstrap, the full test suite and the audit checklist.
